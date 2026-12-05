@@ -33,5 +33,8 @@
   },
   "browserslist": [
     "defaults"
-  ]
+  ],
+  "resolutions": {
+    "nodemon/minimatch": "^11.0.10"
+  }
 }
