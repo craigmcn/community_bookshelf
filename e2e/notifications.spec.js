@@ -26,7 +26,7 @@ test.describe("Notifications", () => {
     await signIn(page, users.member);
     const moderatorId = await lookUpUserId(browser, users.moderator.email);
     await page.goto(`/users/${moderatorId}`);
-    await page.getByRole("button", { name: "Follow" }).click();
+    await page.getByRole("button", { name: "Follow", exact: true }).click();
     await expect(page.getByRole("button", { name: "Following" })).toBeVisible();
 
     await moderatorPage.goto("/");
@@ -55,6 +55,6 @@ test.describe("Notifications", () => {
     // revert so the fixture users stay stable for other specs/runs
     await page.goto(`/users/${moderatorId}`);
     await page.getByRole("button", { name: "Following" }).click();
-    await expect(page.getByRole("button", { name: "Follow" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Follow", exact: true })).toBeVisible();
   });
 });
