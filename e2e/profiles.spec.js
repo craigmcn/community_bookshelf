@@ -26,7 +26,7 @@ test.describe("Profiles", () => {
     await signIn(page, users.member);
     await page.goto(`/users/${moderatorId}`);
 
-    await page.getByRole("button", { name: "Follow" }).click();
+    await page.getByRole("button", { name: "Follow", exact: true }).click();
     await expect(page.getByRole("button", { name: "Following" })).toBeVisible();
 
     await page.getByRole("link", { name: "Followers" }).click();
@@ -35,6 +35,6 @@ test.describe("Profiles", () => {
 
     await page.goBack();
     await page.getByRole("button", { name: "Following" }).click();
-    await expect(page.getByRole("button", { name: "Follow" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Follow", exact: true })).toBeVisible();
   });
 });
