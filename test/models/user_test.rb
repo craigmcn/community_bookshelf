@@ -224,6 +224,16 @@ class UserTest < ActiveSupport::TestCase
     assert User.exists?(admin.id)
   end
 
+  test "delete_account! rechecks the sole admin after taking the lock" do
+    other_admin = User.create!(email: "otheradmin@example.com", password: User::DEFAULT_PASSWORD, roles: [roles(:admin)])
+    assert_not users(:admin).sole_admin?
+
+    while_taking_admin_lock(-> { other_admin.roles = [] }) do
+      assert_raises(User::SoleAdminError) { users(:admin).delete_account! }
+    end
+    assert User.exists?(users(:admin).id)
+  end
+
   test "delete_account! succeeds for an admin when another admin exists" do
     admin = users(:admin)
     other_admin = User.create!(email: "otheradmin@example.com", password: User::DEFAULT_PASSWORD)

@@ -1199,7 +1199,7 @@ paths:
     patch:
       tags: [Admin]
       summary: Replace a user's roles (admin only; cookie only)
-      description: Takes the full list of role names, so an empty list removes every role. Audited.
+      description: Takes the full list of role names, so an empty list removes every role. Audited. Removing the admin role from the only admin is a 422.
       security: [{cookieAuth: []}]
       parameters:
         - $ref: "#/components/parameters/CsrfToken"

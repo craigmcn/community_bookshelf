@@ -226,9 +226,10 @@ class User < ApplicationRecord
   # Clubs need the same reassignment treatment as books — without it,
   # destroy! hits the same FK failure via clubs.created_by_id.
   def delete_account!
-    raise SoleAdminError, "Can't delete the only admin account." if sole_admin?
-
     transaction do
+      Role.lock_admin!
+      raise SoleAdminError, "Can't delete the only admin account." if sole_admin?
+
       books.update_all(added_by_id: self.class.deleted_placeholder.id)
       created_clubs.update_all(created_by_id: self.class.deleted_placeholder.id)
       audit_logs.update_all(actor_id: self.class.deleted_placeholder.id)
