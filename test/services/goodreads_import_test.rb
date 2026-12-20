@@ -212,6 +212,21 @@ class GoodreadsImportTest < ActiveSupport::TestCase
     assert Book.exists?(title: "Ender’s Café")
   end
 
+  test "rejects a file with more rows than MAX_ROWS before importing any" do
+    csv = HEADERS + "Book,Author,,,,,,,,read\n" * (GoodreadsImport::MAX_ROWS + 1)
+    assert_no_difference ["Book.count", "Reading.count"] do
+      assert_raises(GoodreadsImport::TooManyRows) { GoodreadsImport.new(users(:member), csv).call }
+    end
+  end
+
+  test "awards badges once for the whole import, not per row" do
+    calls = 0
+    user = users(:member)
+    user.define_singleton_method(:award_badges!) { calls += 1 }
+    GoodreadsImport.new(user, HEADERS + "Dune,Frank Herbert,,,,,,,,read\nEmma,Jane Austen,,,,,,,,read\n").call
+    assert_equal 1, calls
+  end
+
   test "rejects a file without Title and Author columns" do
     ["", "title;author\nx;y\n", "Book Id,Authors\n1,x\n"].each do |content|
       assert_raises(GoodreadsImport::UnrecognizedFile, content) { GoodreadsImport.new(users(:member), content).call }

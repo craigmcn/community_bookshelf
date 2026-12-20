@@ -15,6 +15,8 @@ class GoodreadsImportsController < ApplicationController
     redirect_to readings_path, notice: notice
   rescue CSV::MalformedCSVError
     redirect_to new_goodreads_import_path, alert: "That file doesn't look like a valid CSV export."
+  rescue GoodreadsImport::TooManyRows
+    redirect_to new_goodreads_import_path, alert: "That file has more than #{GoodreadsImport::MAX_ROWS.to_fs(:delimited)} books. Split it into smaller files and upload each one; books already imported are skipped."
   rescue GoodreadsImport::UnrecognizedFile
     redirect_to new_goodreads_import_path, alert: "That file doesn't look like a Goodreads export: it needs Title and Author columns."
   end

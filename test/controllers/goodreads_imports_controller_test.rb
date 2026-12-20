@@ -81,6 +81,16 @@ class GoodreadsImportsControllerTest < ActionDispatch::IntegrationTest
     assert_match "valid CSV", flash[:alert]
   end
 
+  test "a file over the row limit is redirected with an alert" do
+    sign_in_as users(:member)
+    csv = "Title,Author\n" + "Book,Author\n" * (GoodreadsImport::MAX_ROWS + 1)
+
+    post goodreads_import_url, params: {file: Rack::Test::UploadedFile.new(StringIO.new(csv), "text/csv", original_filename: "big.csv")}
+
+    assert_redirected_to new_goodreads_import_url
+    assert_match "more than 3,000 books", flash[:alert]
+  end
+
   test "a file that isn't a Goodreads export is redirected with an alert" do
     sign_in_as users(:member)
     {fixture_file_upload("avatar.png", "text/csv") => "valid CSV",

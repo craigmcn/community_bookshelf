@@ -26,13 +26,15 @@ class Reading < ApplicationRecord
   # Set by bulk-creation paths (e.g. GoodreadsImport) to suppress the
   # per-reading activity-feed entries below — importing dozens of
   # already-read books shouldn't blast every follower's feed at once.
-  # Badges still award normally; that reflects genuine reading history.
+  # Badges still award (imports do it once at the end); they reflect genuine reading history.
   attr_accessor :skip_activity_logging
+  # Set by bulk imports, which award badges once at the end instead of re-checking every row.
+  attr_accessor :skip_badge_awarding
 
   after_create :record_added_book_activity, unless: :skip_activity_logging
   after_update :record_status_change_activity, if: -> { saved_change_to_status? && !skip_activity_logging }
   after_update :record_review_activity, if: -> { !skip_activity_logging && review.present? && is_review_public? && review_before_last_save.blank? }
-  after_save :award_badges, if: -> { saved_change_to_status? || saved_change_to_review? }
+  after_save :award_badges, if: -> { !skip_badge_awarding && (saved_change_to_status? || saved_change_to_review?) }
 
   def self.status_options
     statuses.keys.map { |s| [humanize_status(s), s] }
