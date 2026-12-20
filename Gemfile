@@ -105,4 +105,7 @@ group :test do
 
   # Stubs the Open Library HTTP call when booting the server for Playwright e2e runs
   gem "webmock", require: false
+
+  # Checks /api/v1 responses against doc/openapi.yaml (#271)
+  gem "json_schemer", require: false
 end
