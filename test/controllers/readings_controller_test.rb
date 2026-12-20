@@ -441,6 +441,33 @@ class ReadingsControllerTest < ActionDispatch::IntegrationTest
     assert_match @reading.book.title, @response.body
   end
 
+  test "export escapes cells a spreadsheet would run as formulas" do
+    book = Book.create!(title: '=HYPERLINK("https://example.com")', author: "@evil", added_by: users(:admin))
+    users(:member).readings.create!(book: book, status: "finished", review: "- a list item")
+    sign_in_as users(:member)
+
+    get export_readings_url(format: :csv)
+
+    row = CSV.parse(@response.body, headers: true).find { it["Author"] == "'@evil" }
+    assert_equal %('=HYPERLINK("https://example.com")), row["Title"]
+    assert_equal "'- a list item", row["Review"]
+    assert_equal @reading.book.title, CSV.parse(@response.body, headers: true).first["Title"]
+  end
+
+  test "a guest's export link isn't stored as the return location" do
+    get export_readings_url(format: :csv)
+    post session_url, params: {session: {email: users(:member).email, password: "correct-horse-shelf"}}
+
+    assert_redirected_to root_url
+  end
+
+  test "a guest's HTML page is still the return location" do
+    get readings_url
+    post session_url, params: {session: {email: users(:member).email, password: "correct-horse-shelf"}}
+
+    assert_redirected_to readings_url
+  end
+
   private
 
   def shelf_row_ids
