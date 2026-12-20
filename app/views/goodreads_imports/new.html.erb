@@ -8,7 +8,8 @@
       Upload the CSV file from Goodreads' <strong>My Books &rarr; Import and export &rarr; Export Library</strong>.
       Each row becomes a reading on your shelf, matched to an existing book in the catalog by ISBN or
       title/author where possible, or added as a new book otherwise. Books already on your shelf are skipped,
-      so it's safe to re-upload the same file.
+      so it's safe to re-upload the same file. A file can hold up to
+      <%= GoodreadsImport::MAX_ROWS.to_fs(:delimited) %> books; split a bigger library into several files.
     </p>
 
     <%= form_with url: goodreads_import_path, method: :post, multipart: true do %>
