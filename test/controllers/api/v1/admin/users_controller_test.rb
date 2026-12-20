@@ -48,7 +48,24 @@ class Api::V1::Admin::UsersControllerTest < ActionDispatch::IntegrationTest
     assert_equal ["member", "moderator"], users(:member).reload.roles.pluck(:name).sort
     log = AuditLog.last
     assert_equal ["update_roles", users(:admin), users(:member)], [log.action, log.actor, log.subject]
-    assert_equal({"from" => ["member"], "to" => ["member", "moderator"]}, log.details)
+    assert_equal({"email" => users(:member).email, "from" => ["member"], "to" => ["member", "moderator"]}, log.details)
+  end
+
+  test "the only admin can't send an empty role list" do
+    update_roles users(:admin), []
+
+    assert_response :unprocessable_content
+    assert users(:admin).reload.admin?
+  end
+
+  test "the only admin can't remove their own admin role" do
+    assert_no_difference "AuditLog.count" do
+      update_roles users(:admin), ["member"]
+    end
+
+    assert_response :unprocessable_content
+    assert_equal({"errors" => ["Can't remove the admin role from the only admin."]}, JSON.parse(response.body))
+    assert users(:admin).reload.admin?
   end
 
   test "an empty list removes every role, as on the website" do

@@ -136,6 +136,20 @@ class Api::V1::ReadingsControllerTest < ActionDispatch::IntegrationTest
     assert JSON.parse(response.body)["errors"].present?
   end
 
+  test "an unknown enum value or a null is_review_public is a 422, not a 500" do
+    [{format: "vinyl"}, {status: "abandoned"}, {rating: "six"}, {is_review_public: nil}].each do |attrs|
+      assert_no_difference "Reading.count" do
+        post api_v1_readings_url, params: {reading: {book_id: books(:two).id, status: "reading"}.merge(attrs)},
+          headers: auth_headers(users(:member)), as: :json
+      end
+      assert_response :unprocessable_content, attrs.inspect
+      assert JSON.parse(response.body)["errors"].present?, attrs.inspect
+
+      patch api_v1_reading_url(@reading), params: {reading: attrs}, headers: auth_headers(users(:member)), as: :json
+      assert_response :unprocessable_content, attrs.inspect
+    end
+  end
+
   test "member can update their own reading" do
     patch api_v1_reading_url(@reading), params: {reading: {book_id: @reading.book_id, status: "finished"}}, headers: auth_headers(users(:member))
     assert_response :success

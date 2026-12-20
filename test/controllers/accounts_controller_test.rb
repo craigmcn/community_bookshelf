@@ -93,6 +93,19 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".alert-danger", text: /only admin/
   end
 
+  test "an admin whose fellow admin is demoted mid-request keeps their account" do
+    other_admin = User.create!(email: "otheradmin@example.com", password: User::DEFAULT_PASSWORD, roles: [roles(:admin)])
+    sign_in_as users(:admin)
+
+    while_taking_admin_lock(-> { other_admin.roles = [] }) do
+      assert_no_difference "User.count" do
+        delete account_url, params: {current_password: User::DEFAULT_PASSWORD}
+      end
+    end
+    assert_redirected_to sign_in_path
+    assert_match "only admin", flash[:alert]
+  end
+
   test "an admin can delete their account when another admin exists" do
     other_admin = User.create!(email: "otheradmin@example.com", password: User::DEFAULT_PASSWORD)
     other_admin.roles = [roles(:admin)]

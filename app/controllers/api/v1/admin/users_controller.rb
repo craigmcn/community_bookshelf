@@ -21,6 +21,8 @@ class Api::V1::Admin::UsersController < Api::V1::Admin::BaseController
       update_roles_with_audit!(@user, roles)
       render :show
     end
+  rescue User::SoleAdminError => error
+    render json: {errors: [error.message]}, status: :unprocessable_content
   end
 
   private
