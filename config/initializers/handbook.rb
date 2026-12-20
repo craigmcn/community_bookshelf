@@ -5,5 +5,6 @@ Handbook.configure do |c|
   c.current_user = ->(controller) { controller.request.env[:clearance]&.current_user }
   c.user_roles = ->(user) { ["member", *user.roles.where(name: %w[moderator admin]).order(:name).pluck(:name)] }
   c.can_edit = ->(user) { user.admin? }
+  c.available_roles = %w[member moderator admin]
   c.search = :postgres
 end

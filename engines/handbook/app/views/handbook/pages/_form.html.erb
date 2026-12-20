@@ -1,0 +1,17 @@
+<%= form_with model: page.new_record? ? [page.section, page] : page do |form| %>
+  <%= render "handbook/shared/errors", record: page %>
+  <div class="mb-3">
+    <%= form.label :title, class: "form-label" %>
+    <%= form.text_field :title, class: "form-control", required: true %>
+  </div>
+  <% if page.persisted? %>
+    <div class="mb-3">
+      <%= form.label :section_id, "Section", class: "form-label" %>
+      <%= form.collection_select :section_id, Handbook::Section.ordered, :id, :title, {}, class: "form-select" %>
+      <p class="form-text">Moving a page puts it last in its new section.</p>
+    </div>
+  <% end %>
+  <%= render "handbook/shared/roles", form: form %>
+  <%= form.submit class: "btn btn-primary" %>
+  <%= link_to "Cancel", sections_path(anchor: dom_id(page.section)), class: "btn btn-link" %>
+<% end %>

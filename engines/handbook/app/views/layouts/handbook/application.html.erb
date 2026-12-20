@@ -2,12 +2,17 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Help</title>
+  <title><%= content_for(:title) || "Help" %></title>
   <%= csrf_meta_tags %>
   <%= csp_meta_tag %>
   <%= yield :head %>
 </head>
 <body>
-  <%= yield %>
+  <main class="container py-4">
+    <% flash.each do |type, message| %>
+      <div class="alert <%= type.to_s == "notice" ? "alert-success" : "alert-danger" %>" role="status"><%= message %></div>
+    <% end %>
+    <%= yield %>
+  </main>
 </body>
 </html>

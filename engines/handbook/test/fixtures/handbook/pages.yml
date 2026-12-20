@@ -1,0 +1,23 @@
+signing_in:
+  section: getting_started
+  title: Signing up and signing in
+  position: 1
+  roles: []
+
+passwords:
+  section: getting_started
+  title: Recovering your password
+  position: 2
+  roles: []
+
+shelf:
+  section: getting_started
+  title: My Shelf
+  position: 3
+  roles: ["member"]
+
+editing_books:
+  section: moderating
+  title: Editing and deleting books
+  position: 1
+  roles: []

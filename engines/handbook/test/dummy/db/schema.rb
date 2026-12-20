@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_202336) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_220000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -52,6 +52,64 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_202336) do
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
   end
 
+  create_table "handbook_contexts", force: :cascade do |t|
+    t.bigint "page_id", null: false
+    t.string "pattern", null: false
+    t.string "controller_path"
+    t.string "action_name"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["controller_path", "action_name"], name: "index_handbook_contexts_on_controller_path_and_action_name"
+    t.index ["page_id", "pattern"], name: "index_handbook_contexts_on_page_id_and_pattern", unique: true
+  end
+
+  create_table "handbook_entries", force: :cascade do |t|
+    t.bigint "page_id", null: false
+    t.string "title", null: false
+    t.integer "position", null: false
+    t.text "search_text"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["page_id", "position"], name: "index_handbook_entries_on_page_id_and_position"
+  end
+
+  create_table "handbook_pages", force: :cascade do |t|
+    t.bigint "section_id", null: false
+    t.string "title", null: false
+    t.integer "position", null: false
+    t.json "roles", default: [], null: false
+    t.integer "views_count", default: 0, null: false
+    t.integer "helpful_count", default: 0, null: false
+    t.integer "unhelpful_count", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["section_id", "position"], name: "index_handbook_pages_on_section_id_and_position"
+  end
+
+  create_table "handbook_sections", force: :cascade do |t|
+    t.string "title", null: false
+    t.integer "position", null: false
+    t.json "roles", default: [], null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["position"], name: "index_handbook_sections_on_position"
+  end
+
+  create_table "handbook_votes", force: :cascade do |t|
+    t.bigint "page_id", null: false
+    t.bigint "voter_id"
+    t.string "voter_token"
+    t.boolean "helpful", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["page_id", "voter_id"], name: "index_handbook_votes_on_page_id_and_voter_id", unique: true
+    t.index ["page_id", "voter_token"], name: "index_handbook_votes_on_page_id_and_voter_token", unique: true
+  end
+
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "handbook_contexts", "handbook_pages", column: "page_id"
+  add_foreign_key "handbook_entries", "handbook_pages", column: "page_id"
+  add_foreign_key "handbook_pages", "handbook_sections", column: "section_id"
+  add_foreign_key "handbook_votes", "handbook_pages", column: "page_id"
 end

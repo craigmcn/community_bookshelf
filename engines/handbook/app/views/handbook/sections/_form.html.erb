@@ -1,0 +1,10 @@
+<%= form_with model: section do |form| %>
+  <%= render "handbook/shared/errors", record: section %>
+  <div class="mb-3">
+    <%= form.label :title, class: "form-label" %>
+    <%= form.text_field :title, class: "form-control", required: true %>
+  </div>
+  <%= render "handbook/shared/roles", form: form %>
+  <%= form.submit class: "btn btn-primary" %>
+  <%= link_to "Cancel", sections_path, class: "btn btn-link" %>
+<% end %>

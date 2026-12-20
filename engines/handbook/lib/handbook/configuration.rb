@@ -7,7 +7,7 @@ module Handbook
     SEARCH_ADAPTERS = %i[auto postgres mysql like].freeze
     BOT_USER_AGENT = /bot|crawl|spider/i
 
-    attr_reader :current_user, :user_roles, :can_edit, :count_views, :search
+    attr_reader :current_user, :user_roles, :can_edit, :count_views, :search, :available_roles
 
     def initialize
       # No default: the engine's controllers don't inherit the host's, so a guess like
@@ -17,6 +17,7 @@ module Handbook
       self.can_edit = ->(_user) { false }
       self.count_views = ->(user, request) { !editor?(user) && !request.user_agent.to_s.match?(BOT_USER_AGENT) }
       self.search = :auto
+      self.available_roles = []
     end
 
     %i[current_user user_roles can_edit count_views].each do |name|
@@ -34,6 +35,11 @@ module Handbook
       end
 
       @search = adapter
+    end
+
+    # The roles an editor can restrict a section or page to, in the order the form lists them
+    def available_roles=(roles)
+      @available_roles = Array(roles).map(&:to_s).uniq.freeze
     end
 
     def user_for(controller)
@@ -63,6 +69,7 @@ module Handbook
       config
     end
 
-    def reset_config! = @config = Configuration.new
+    # For tests that swap in their own configuration and put the host's back afterwards
+    attr_writer :config
   end
 end

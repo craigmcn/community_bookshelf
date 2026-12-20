@@ -1,0 +1,13 @@
+<%= form_with model: entry.new_record? ? [entry.page, entry] : entry do |form| %>
+  <%= render "handbook/shared/errors", record: entry %>
+  <div class="mb-3">
+    <%= form.label :title, class: "form-label" %>
+    <%= form.text_field :title, class: "form-control", required: true %>
+  </div>
+  <div class="mb-3">
+    <%= form.label :body, class: "form-label" %>
+    <%= form.rich_textarea :body %>
+  </div>
+  <%= form.submit class: "btn btn-primary" %>
+  <%= link_to "Cancel", sections_path(anchor: dom_id(entry.page)), class: "btn btn-link" %>
+<% end %>
