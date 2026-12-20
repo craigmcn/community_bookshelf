@@ -130,6 +130,7 @@ class ReadingsController < ApplicationController
   # Catalog titles and reviews are user-written, and a spreadsheet would run a cell starting
   # with one of these as a formula; OWASP's fix is a leading apostrophe.
   FORMULA_PREFIX = /\A[=+\-@\t\r]/
+  private_constant :FORMULA_PREFIX
 
   def csv_text(value)
     (value.is_a?(String) && value.match?(FORMULA_PREFIX)) ? "'#{value}" : value
