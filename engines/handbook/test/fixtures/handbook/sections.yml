@@ -1,0 +1,9 @@
+getting_started:
+  title: Getting started
+  position: 1
+  roles: []
+
+moderating:
+  title: Moderating
+  position: 2
+  roles: ["moderator", "admin"]

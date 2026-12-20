@@ -4,7 +4,9 @@ class Handbook::ConfigurationTest < ActiveSupport::TestCase
   Request = Struct.new(:user_agent)
 
   setup { @config = Handbook::Configuration.new }
-  teardown { Handbook.reset_config! }
+  # The dummy app's initializer configured the shared one; other tests rely on it
+  setup { @shared = Handbook.config }
+  teardown { Handbook.config = @shared }
 
   test "defaults give nobody roles or edit rights" do
     assert_equal [], @config.roles_for(Object.new)
@@ -71,7 +73,15 @@ class Handbook::ConfigurationTest < ActiveSupport::TestCase
     assert_raises(ArgumentError) { @config.search = nil }
   end
 
+  test "available_roles are unique strings, none by default" do
+    assert_equal [], @config.available_roles
+
+    @config.available_roles = [:member, "admin", :member]
+    assert_equal %w[member admin], @config.available_roles
+  end
+
   test "Handbook.configure yields the shared configuration" do
+    Handbook.config = Handbook::Configuration.new
     Handbook.configure { |c| c.can_edit = ->(_user) { true } }
 
     assert Handbook.config.editor?(Object.new)

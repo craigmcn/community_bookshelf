@@ -1,0 +1,6 @@
+<% content_for :title, "Edit #{@section.title}" %>
+<h1 class="mb-4">Edit section</h1>
+<%= render "form", section: @section %>
+<hr>
+<%= button_to "Delete section", @section, method: :delete, class: "btn btn-outline-danger",
+      form: {data: {turbo_confirm: "Delete #{@section.title} and every page in it?"}} %>

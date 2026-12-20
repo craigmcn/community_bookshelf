@@ -7,7 +7,8 @@ community_bookshelf for the design and `doc/help-engine/plan.md` for the build o
 ## Installing
 
 The host app needs Action Text and Active Storage (`bin/rails action_text:install`), since
-entry bodies are Action Text rich text. Add the gem and configure it in an initializer:
+entry bodies are Action Text rich text. Add the gem, copy its migration with
+`bin/rails handbook:install:migrations` and run it, and configure it in an initializer:
 
 ```ruby
 # Gemfile
@@ -20,6 +21,7 @@ Handbook.configure do |c|
   c.current_user = ->(controller) { controller.request.env[:clearance]&.current_user }
   c.user_roles = ->(user) { user.role_names }   # matched against each page's roles
   c.can_edit = ->(user) { user.admin? }         # gates editing and every write
+  c.available_roles = %w[member moderator admin] # the roles the editor's forms offer
   c.search = :postgres                          # :auto, :postgres, :mysql or :like
 end
 ```

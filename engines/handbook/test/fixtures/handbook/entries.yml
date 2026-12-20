@@ -1,0 +1,9 @@
+create_account:
+  page: signing_in
+  title: How to create an account
+  position: 1
+
+sign_in:
+  page: signing_in
+  title: How to sign in and out
+  position: 2

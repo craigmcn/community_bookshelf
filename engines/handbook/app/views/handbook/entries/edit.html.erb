@@ -1,0 +1,6 @@
+<% content_for :title, "Edit #{@entry.title}" %>
+<h1 class="mb-4">Edit entry</h1>
+<%= render "form", entry: @entry %>
+<hr>
+<%= button_to "Delete entry", @entry, method: :delete, class: "btn btn-outline-danger",
+      form: {data: {turbo_confirm: "Delete #{@entry.title}?"}} %>
