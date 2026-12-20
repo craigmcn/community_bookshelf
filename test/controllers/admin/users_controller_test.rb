@@ -39,6 +39,29 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
     assert_equal users(:member), audit_log.subject
     assert_equal ["member"], audit_log.details["from"]
     assert_equal ["moderator"], audit_log.details["to"]
+    assert_equal users(:member).email, audit_log.details["email"]
+  end
+
+  test "the only admin can't remove their own admin role" do
+    sign_in_as users(:admin)
+
+    assert_no_difference "AuditLog.count" do
+      patch admin_user_url(users(:admin)), params: {user: {role_ids: [roles(:member).id]}}
+    end
+
+    assert_redirected_to edit_admin_user_path(users(:admin))
+    assert_equal "Can't remove the admin role from the only admin.", flash[:alert]
+    assert users(:admin).reload.admin?
+  end
+
+  test "an admin can drop their own admin role while another admin remains" do
+    users(:moderator).roles << roles(:admin)
+    sign_in_as users(:admin)
+
+    patch admin_user_url(users(:admin)), params: {user: {role_ids: [roles(:member).id]}}
+
+    assert_redirected_to admin_users_path
+    assert_not users(:admin).reload.admin?
   end
 
   test "user list excludes the deleted-user placeholder" do

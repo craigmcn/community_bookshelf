@@ -34,6 +34,10 @@ visit it directly.
   checkboxes.
 - There's no separate "promote"/"demote" action — role changes are just
   toggling checkboxes and saving.
+- The only admin can't remove their own `admin` role, since nobody could
+  reach `/admin` afterwards. Make someone else an admin first.
+- Every role change is recorded in the audit log (`/admin/audit_logs`) with
+  the user's email and their roles before and after.
 
 This screen is admin-only; moderators cannot see or reach it.
 

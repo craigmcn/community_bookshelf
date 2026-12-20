@@ -15,5 +15,7 @@ class Admin::UsersController < Admin::BaseController
     update_roles_with_audit!(@user, Role.where(id: params.dig(:user, :role_ids) || []))
 
     redirect_to admin_users_path, notice: "Roles updated."
+  rescue User::SoleAdminError => error
+    redirect_to edit_admin_user_path(@user), alert: error.message
   end
 end
