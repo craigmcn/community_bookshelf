@@ -1,19 +1,22 @@
 require "csv"
 
-# Turns a Goodreads "Export Library" CSV into Readings, matching Books by ISBN, then title+author,
-# on the member's own shelf first and then the whole catalog, before creating one. A book already
-# on the shelf (an active Reading) is skipped, so re-uploading is a no-op, while one soft-deleted
-# from it is imported afresh.
+# Turns a Goodreads "Export Library" CSV into Readings, matching Books by ISBN or title+author
+# (preferring one already on the member's shelf) before creating one. A book already on the shelf
+# (an active Reading) is skipped, so re-uploading is a no-op, while one soft-deleted from it is
+# imported afresh.
 class GoodreadsImport
   Result = Struct.new(:imported_count, :skipped_count)
 
   class UnrecognizedFile < StandardError; end
   class TooManyRows < StandardError; end
+  class AlreadyRunning < StandardError; end
 
-  # The import runs inside the request (~6ms a row), so this keeps it under the proxy's ~30s
+  # The import runs inside the request (a few ms a row), so this keeps it under the proxy's ~30s
   # timeout. Re-uploading skips rows already imported, so a bigger library can go in parts.
   MAX_ROWS = 3_000
   BATCH_SIZE = 50
+  # Namespaces the per-user advisory lock (the other key is the user id)
+  LOCK_KEY = 4_279
 
   SHELF_STATUS = {
     "read" => "finished",
@@ -41,28 +44,31 @@ class GoodreadsImport
     content = normalize_encoding(@csv_content)
     # Excel's "Unicode Text" (the UTF-16 save) is tab-delimited
     col_sep = (content[/\A[^\n]*/].include?("\t") && !content[/\A[^\n]*/].include?(",")) ? "\t" : ","
-    rows = CSV.parse(content, headers: true, liberal_parsing: true, col_sep: col_sep)
+    rows = CSV.parse(content, headers: true, liberal_parsing: true, col_sep: col_sep, skip_blanks: true)
     raise UnrecognizedFile unless (REQUIRED_HEADERS - rows.headers).empty?
     raise TooManyRows if rows.size > MAX_ROWS
 
-    # Loaded once rather than queried per row. Default scope: a soft-deleted Reading doesn't
-    # count as "already on your shelf".
-    @shelved_book_ids = user.readings.pluck(:book_id).to_set
+    with_import_lock do
+      # Loaded once rather than queried per row, which is why two imports for one member can't
+      # overlap. Default scope: a soft-deleted Reading doesn't count as "already on your shelf".
+      @shelved_book_ids = user.readings.pluck(:book_id).to_set
 
-    # One commit per batch instead of per row, since each commit waits on a disk flush. Rows keep
-    # their own savepoints, and a batch stays under Postgres' 64-subtransaction cache.
-    rows.each_slice(BATCH_SIZE) do |batch|
-      Book.transaction do
-        batch.each do |row|
-          if import_row(row)
-            imported += 1
-          else
-            skipped += 1
+      # One commit per batch instead of per row, since each commit waits on a disk flush. Rows
+      # keep their own savepoints, and a batch stays under Postgres' 64-subtransaction cache.
+      # An unexpected error loses only its own batch: earlier ones stay, and a re-upload skips them.
+      rows.each_slice(BATCH_SIZE) do |batch|
+        Book.transaction do
+          batch.each do |row|
+            if import_row(row)
+              imported += 1
+            else
+              skipped += 1
+            end
           end
         end
       end
     end
-    user.award_badges! if imported.positive?
+    award_badges if imported.positive?
 
     Result.new(imported_count: imported, skipped_count: skipped)
   end
@@ -70,6 +76,27 @@ class GoodreadsImport
   private
 
   attr_reader :user
+
+  # A session lock rather than a row lock, since it has to outlast each batch's transaction.
+  def with_import_lock
+    connection = Book.connection
+    key = [LOCK_KEY, user.id % 2**31]
+    raise AlreadyRunning unless connection.select_value(Book.sanitize_sql_array(["SELECT pg_try_advisory_lock(?, ?)", *key]))
+
+    begin
+      yield
+    ensure
+      connection.select_value(Book.sanitize_sql_array(["SELECT pg_advisory_unlock(?, ?)", *key]))
+    end
+  end
+
+  # Every batch has committed by now, so a badge failure mustn't turn the import into a 500;
+  # the next reading the member saves awards them instead.
+  def award_badges
+    user.award_badges!
+  rescue => error
+    Rails.error.report(error, handled: true)
+  end
 
   # A savepoint per row: a row that fails or raises takes its new catalog Book with it, and
   # the rest of the file still imports instead of stopping at a 500 with half of it saved.

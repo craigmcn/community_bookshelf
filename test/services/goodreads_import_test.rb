@@ -158,6 +158,13 @@ class GoodreadsImportTest < ActiveSupport::TestCase
 
   def import(rows, user = users(:member)) = GoodreadsImport.new(user, HEADERS + rows).call
 
+  # Its own session, outside the pool: transactional tests pin the pool's connection, and a
+  # session can always re-take an advisory lock it already holds.
+  def pg_connect_params
+    config = ActiveRecord::Base.connection_db_config.configuration_hash
+    {dbname: config[:database], host: config[:host], port: config[:port], user: config[:username], password: config[:password]}.compact
+  end
+
   def reading_for(title, user = users(:member)) = user.readings.find_by!(book: Book.find_by!(title: title))
 
   test "a row that raises is skipped, taking its new book with it, and later rows still import" do
@@ -225,6 +232,39 @@ class GoodreadsImportTest < ActiveSupport::TestCase
     user.define_singleton_method(:award_badges!) { calls += 1 }
     GoodreadsImport.new(user, HEADERS + "Dune,Frank Herbert,,,,,,,,read\nEmma,Jane Austen,,,,,,,,read\n").call
     assert_equal 1, calls
+  end
+
+  test "a second import for the same member is refused while one is running" do
+    user = users(:member)
+    other_session = PG.connect(**pg_connect_params)
+    other_session.exec_params("SELECT pg_advisory_lock($1, $2)", [GoodreadsImport::LOCK_KEY, user.id % 2**31])
+
+    assert_no_difference "Reading.count" do
+      assert_raises(GoodreadsImport::AlreadyRunning) { import("Dune,Frank Herbert,,,,,,,,read\n", user) }
+    end
+    assert_equal [1, 0], import("Emma,Jane Austen,,,,,,,,read\n", users(:moderator)).to_a
+  ensure
+    other_session&.close
+  end
+
+  test "releases the lock afterwards, even when the import raises" do
+    user = users(:member)
+    assert_raises(GoodreadsImport::UnrecognizedFile) { GoodreadsImport.new(user, "Book Id\n1\n").call }
+    import("Dune,Frank Herbert,,,,,,,,read\n", user)
+
+    assert_equal [1, 0], import("Emma,Jane Austen,,,,,,,,read\n", user).to_a
+  end
+
+  test "a badge failure after the rows commit still reports the import" do
+    user = users(:member)
+    user.define_singleton_method(:award_badges!) { raise "badge outage" }
+
+    assert_equal [1, 0], import("Dune,Frank Herbert,,,,,,,,read\n", user).to_a
+    assert reading_for("Dune", user)
+  end
+
+  test "blank lines are neither imported nor counted as skipped" do
+    assert_equal [2, 0], import("Dune,Frank Herbert,,,,,,,,read\n\nEmma,Jane Austen,,,,,,,,read\n\n").to_a
   end
 
   test "rejects a file without Title and Author columns" do

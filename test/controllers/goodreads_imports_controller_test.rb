@@ -91,6 +91,22 @@ class GoodreadsImportsControllerTest < ActionDispatch::IntegrationTest
     assert_match "more than 3,000 books", flash[:alert]
   end
 
+  test "an upload while another import of yours is running is redirected with an alert" do
+    user = users(:member)
+    sign_in_as user
+    config = ActiveRecord::Base.connection_db_config.configuration_hash
+    other_session = PG.connect(**{dbname: config[:database], host: config[:host], port: config[:port], user: config[:username], password: config[:password]}.compact)
+    other_session.exec_params("SELECT pg_advisory_lock($1, $2)", [GoodreadsImport::LOCK_KEY, user.id % 2**31])
+
+    assert_no_difference "Reading.count" do
+      post goodreads_import_url, params: {file: Rack::Test::UploadedFile.new(StringIO.new("Title,Author\nDune,Frank Herbert\n"), "text/csv", original_filename: "dune.csv")}
+    end
+    assert_redirected_to new_goodreads_import_url
+    assert_match "already running", flash[:alert]
+  ensure
+    other_session&.close
+  end
+
   test "a file that isn't a Goodreads export is redirected with an alert" do
     sign_in_as users(:member)
     {fixture_file_upload("avatar.png", "text/csv") => "valid CSV",
