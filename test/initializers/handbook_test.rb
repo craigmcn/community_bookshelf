@@ -52,12 +52,14 @@ class HandbookConfigurationTest < ActiveSupport::TestCase
   private
 
   # The way a mounted Handbook controller sees a request: Clearance's middleware has put its
-  # session in the env, and signing in sets the remember-token cookie it reads.
+  # session in the env, and that session finds the user from the remember-token cookie.
   def help_controller_for(user)
     request = ActionDispatch::TestRequest.create
-    session = Clearance::Session.new(request.env)
-    session.sign_in(user) if user
-    request.env[:clearance] = session
+    if user
+      user.reset_remember_token!
+      request.cookie_jar[:remember_token] = user.remember_token
+    end
+    request.env[:clearance] = Clearance::Session.new(request.env)
 
     Handbook::ApplicationController.new.tap { it.request = request }
   end

@@ -18,7 +18,9 @@ class ActiveStorageBlobPartialTest < ActionView::TestCase
 
     render partial: "active_storage/blobs/blob", locals: {blob: blob}
 
-    assert_select "figure.attachment--file img", count: 0
+    assert_select "figure.attachment--file"
+    assert_select "figure.attachment--preview", count: 0
+    assert_select "img", count: 0
     assert_select ".attachment__name", "notes.txt"
   end
 
@@ -28,7 +30,17 @@ class ActiveStorageBlobPartialTest < ActionView::TestCase
 
     render partial: "active_storage/blobs/blob", locals: {blob: blob}
 
-    assert_select "figure.attachment--file img", count: 0
+    assert_select "figure.attachment--file"
+    assert_select "figure.attachment--preview", count: 0
+    assert_select "img", count: 0
     assert_select ".attachment__name", "logo.svg"
+  end
+
+  test "an AVIF, which browsers show and Active Storage serves inline, gets an image" do
+    blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("avif"), filename: "cover.avif", content_type: "image/avif", identify: false)
+
+    render partial: "active_storage/blobs/blob", locals: {blob: blob}
+
+    assert_select "figure.attachment--preview img"
   end
 end

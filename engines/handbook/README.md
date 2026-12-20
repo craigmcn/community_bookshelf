@@ -15,7 +15,9 @@ gem "handbook", path: "engines/handbook"
 
 # config/initializers/handbook.rb
 Handbook.configure do |c|
-  c.current_user = ->(controller) { controller.current_user }
+  # The engine's controllers inherit ActionController::Base, not your ApplicationController,
+  # so read the user from your auth library's Rack env (Devise: env["warden"]&.user).
+  c.current_user = ->(controller) { controller.request.env[:clearance]&.current_user }
   c.user_roles = ->(user) { user.role_names }   # matched against each page's roles
   c.can_edit = ->(user) { user.admin? }         # gates editing and every write
   c.search = :postgres                          # :auto, :postgres, :mysql or :like

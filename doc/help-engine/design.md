@@ -14,16 +14,16 @@ The abandoned-gem pattern is the real risk: a public gem means Rails and Ruby ve
 
 ## Schema
 
-Six tables, all prefixed `help_`, using only column types that behave the same on MySQL and Postgres. Entry bodies use Action Text from the host app, so they live in the host’s `action_text_rich_texts` table and images go through Active Storage.
+Six tables, all prefixed `handbook_`, using only column types that behave the same on MySQL and Postgres. Entry bodies use Action Text from the host app, so they live in the host’s `action_text_rich_texts` table and images go through Active Storage.
 
 | Table | Columns | Indexes and notes |
 | --- | --- | --- |
-| help\_sections | title, position (int), roles (json, default \[\]), timestamps | index on position |
-| help\_pages | section\_id (fk), title, position, roles (json, default \[\]), views\_count (int, default 0), helpful\_count (int, default 0), unhelpful\_count (int, default 0), timestamps | index on section\_id + position |
-| help\_entries | page\_id (fk), title, position, search\_text (text), timestamps | index on page\_id + position; body via `has_rich_text :body`; search\_text is plain text taken from the body, refreshed by a callback |
-| help\_contexts | page\_id (fk), pattern (string), controller\_path (string), action\_name (string), timestamps | unique on page\_id + pattern; index on controller\_path + action\_name; one row per app page and help page pair gives the many-to-many |
-| help\_votes | page\_id (fk), voter\_id (nullable), voter\_token (nullable string), helpful (boolean), timestamps | unique on page\_id + voter\_id and on page\_id + voter\_token, so a changed vote replaces the old one |
-| help\_entry\_versions (later) | entry\_id (fk), title, body\_html, editor\_id, created\_at | nice-to-have; no other table depends on it |
+| handbook\_sections | title, position (int), roles (json, default \[\]), timestamps | index on position |
+| handbook\_pages | section\_id (fk), title, position, roles (json, default \[\]), views\_count (int, default 0), helpful\_count (int, default 0), unhelpful\_count (int, default 0), timestamps | index on section\_id + position |
+| handbook\_entries | page\_id (fk), title, position, search\_text (text), timestamps | index on page\_id + position; body via `has_rich_text :body`; search\_text is plain text taken from the body, refreshed by a callback |
+| handbook\_contexts | page\_id (fk), pattern (string), controller\_path (string), action\_name (string), timestamps | unique on page\_id + pattern; index on controller\_path + action\_name; one row per app page and help page pair gives the many-to-many |
+| handbook\_votes | page\_id (fk), voter\_id (nullable), voter\_token (nullable string), helpful (boolean), timestamps | unique on page\_id + voter\_id and on page\_id + voter\_token, so a changed vote replaces the old one |
+| handbook\_entry\_versions (later) | entry\_id (fk), title, body\_html, editor\_id, created\_at | nice-to-have; no other table depends on it |
 
 Decisions worth remembering:
 
@@ -94,7 +94,9 @@ The engine knows nothing about your user model or roles; the host app supplies f
 ```ruby
 # config/initializers/handbook.rb
 Handbook.configure do |c|
-  c.current_user  = ->(controller) { controller.current_user }
+  # The engine's controllers inherit ActionController::Base, not the host's, so read the user
+  # from the auth library's Rack env: Clearance below; Devise would be env["warden"]&.user
+  c.current_user  = ->(controller) { controller.request.env[:clearance]&.current_user }
   c.user_roles    = ->(user) { %w[participant registrar super_admin].select { |r| user&.public_send("is_#{r}") } }
   c.can_edit      = ->(user) { user&.is_super_admin }
   c.search        = :auto            # :postgres, :mysql or :like; :auto reads the adapter
