@@ -78,8 +78,8 @@ paths:
             application/json:
               schema: {$ref: "#/components/schemas/ErrorMessage"}
         "403": {$ref: "#/components/responses/CookieOnly"}
-        "415": {description: Content-Type isn't application/json}
-        "429": {description: Too many sign-in attempts}
+        "415": {$ref: "#/components/responses/UnsupportedMediaType"}
+        "429": {$ref: "#/components/responses/RateLimited"}
     delete:
       tags: [Session]
       summary: Sign out, clearing the session cookie
@@ -89,7 +89,11 @@ paths:
       responses:
         "204": {description: Signed out}
         "401": {$ref: "#/components/responses/Unauthorized"}
-        "403": {description: "Invalid CSRF token, or an API token was sent"}
+        "403":
+          description: Invalid CSRF token, or an API token was sent
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ErrorMessage"}
 
   /book_search:
     get:
@@ -1243,7 +1247,7 @@ paths:
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
-        "415": {description: Content-Type isn't application/json}
+        "415": {$ref: "#/components/responses/UnsupportedMediaType"}
         "422": {$ref: "#/components/responses/ValidationFailed"}
 
   /admin/readings:
@@ -1346,6 +1350,11 @@ components:
           schema: {$ref: "#/components/schemas/ErrorMessage"}
     RateLimited:
       description: Rate limit exceeded (per token or signed-in user, or per IP without one); see the X-RateLimit-* headers
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/ErrorMessage"}
+    UnsupportedMediaType:
+      description: Content-Type isn't application/json
       content:
         application/json:
           schema: {$ref: "#/components/schemas/ErrorMessage"}

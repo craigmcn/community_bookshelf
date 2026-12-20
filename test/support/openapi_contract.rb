@@ -13,11 +13,11 @@ module OpenapiContract
       operation, template = find_operation(request.request_method.downcase, request.path.delete_prefix(PREFIX))
       status = response.status.to_s
       unless operation
-        return if status == "404" # tests that check a route doesn't exist
+        return if status == "404" && !routed?(request) # tests that check a route doesn't exist
         return fail!("#{request.request_method} #{request.path} isn't in doc/openapi.yaml")
       end
 
-      called << "#{request.request_method} #{template}"
+      called << "#{request.request_method} #{template}" if status.start_with?("2") || status == "304"
       documented = operation.fetch("responses", {})
       key = [status, "default"].find { documented.key?(it) }
       pointer = if key
@@ -27,13 +27,21 @@ module OpenapiContract
       else
         return fail!("#{request.request_method} #{template} returned #{status}, which doc/openapi.yaml doesn't list")
       end
-      return if response.body.blank? # 204, 304
-      return unless pointer # documented without a JSON body (e.g. 415)
+      label = "#{request.request_method} #{template} #{status}"
+      if pointer.nil?
+        return if response.body.blank?
+        return fail!("#{label} has a body, but doc/openapi.yaml documents none")
+      end
+      return if status == "304" && response.body.blank?
+      return fail!("#{label} has no body, but doc/openapi.yaml documents one") if response.body.blank?
+      unless response.media_type == "application/json"
+        return fail!("#{label} is #{response.media_type.inspect}, but doc/openapi.yaml documents application/json")
+      end
 
       errors = schemer.ref(pointer).validate(JSON.parse(response.body)).first(5)
       return if errors.empty?
 
-      fail!("#{request.request_method} #{template} #{status} doesn't match doc/openapi.yaml:\n" +
+      fail!("#{label} doesn't match doc/openapi.yaml:\n" +
         errors.map { "  #{it["data_pointer"].presence || "(root)"}: #{it["error"]}" }.join("\n"))
     end
 
@@ -49,8 +57,9 @@ module OpenapiContract
 
     def called = @called ||= Set.new
 
-    # OPENAPI_COVERAGE=1 PARALLEL_WORKERS=1 bin/rails test test/controllers/api lists the
-    # documented operations no test called (one process, since workers don't share state)
+    # OPENAPI_COVERAGE=1 PARALLEL_WORKERS=1 bin/rails test test/controllers/api lists the documented
+    # operations no test saw succeed, so their success bodies are never checked (one process,
+    # since workers don't share state)
     def uncalled_operations
       strict_document.fetch("paths").flat_map do |path, operations|
         operations.keys.grep(/\A(get|post|put|patch|delete)\z/).map { "#{it.upcase} #{path}" }
@@ -65,6 +74,15 @@ module OpenapiContract
 
     def schemer
       @schemer ||= JSONSchemer.openapi(strict_document)
+    end
+
+    # Rails routes some paths the spec leaves out (e.g. resources' PUT aliases), and a 404 there
+    # would come from the controller, which should then be documented.
+    def routed?(request)
+      Rails.application.routes.recognize_path(request.path, method: request.request_method)
+      true
+    rescue ActionController::RoutingError
+      false
     end
 
     def find_operation(method, path)
@@ -119,7 +137,15 @@ module OpenapiContract
       parts = parts.map { it["allOf"] ? merge_all_of(it, doc) : it }
       return node unless parts.all? { it["properties"] }
 
-      merged = node.except("allOf").merge("type" => "object", "properties" => parts.pluck("properties").reduce(:merge))
+      parts << node.except("allOf") if node["properties"]
+      properties = parts.pluck("properties").reduce do |all, more|
+        # allOf would demand both definitions; a plain merge would silently keep only the last
+        clash = all.keys & more.keys
+        raise ArgumentError, "allOf parts both define #{clash.join(", ")}; merge them by hand" if clash.any?
+
+        all.merge(more)
+      end
+      merged = node.except("allOf").merge("type" => "object", "properties" => properties)
       required = parts.flat_map { it["required"] || [] }.uniq
       required.any? ? merged.merge("required" => required) : merged
     end
@@ -137,7 +163,10 @@ ActionDispatch::Integration::Session.prepend(OpenapiContract::SessionHook)
 
 if ENV["OPENAPI_COVERAGE"]
   Minitest.after_run do
+    # Parallel workers check responses in their own processes, so this one saw none
+    next puts("\nOPENAPI_COVERAGE needs PARALLEL_WORKERS=1: no API responses were checked in this process") if OpenapiContract.called.empty?
+
     missing = OpenapiContract.uncalled_operations
-    puts "\ndoc/openapi.yaml operations no test called (#{missing.size}):", missing.sort.map { "  #{it}" }
+    puts "\ndoc/openapi.yaml operations no test saw succeed (#{missing.size}):", missing.sort.map { "  #{it}" }
   end
 end
