@@ -56,6 +56,13 @@ an issue in each).
 
 - member invites a buddy, buddy accepts, and they exchange messages
 
+## import_export
+
+- member can download their shelf as CSV
+- My Shelf fits a 320px phone without sideways scrolling
+- member can upload a Goodreads CSV, skipping books already on their shelf
+- signing in after a signed-out Export CSV visit lands on a page instead of stalling
+
 ## notifications
 
 - bell badge, dropdown preview, and inbox mark-as-read reflect a new follower
