@@ -1,21 +1,26 @@
 require "csv"
 
-# Parses a Goodreads "export library" CSV and creates Readings (and, where
-# needed, catalog Books) for the given user. Matches each row to an existing
-# Book by ISBN first, then by title+author, before creating a new one — the
-# same "shared catalog" model the manual book-search form uses. A row is
-# skipped (not overwritten) when the user already has an active Reading for
-# that book, so re-uploading the same export is a no-op rather than a pile of
-# duplicates — a book soft-deleted from the shelf isn't "already on it", so
-# re-importing it creates a fresh Reading.
+# Turns a Goodreads "Export Library" CSV into Readings, matching catalog Books by ISBN, then
+# title+author, before creating one. A book already on the shelf (an active Reading) is skipped,
+# so re-uploading is a no-op, while one soft-deleted from it is imported afresh.
 class GoodreadsImport
   Result = Struct.new(:imported_count, :skipped_count)
+
+  class UnrecognizedFile < StandardError; end
 
   SHELF_STATUS = {
     "read" => "finished",
     "currently-reading" => "reading",
     "to-read" => "want_to_read"
   }.freeze
+
+  REQUIRED_HEADERS = %w[Title Author].freeze
+
+  # books.page_count is a 4-byte integer, and a bigger value raises on save instead of failing validation
+  MAX_PAGE_COUNT = 2**31 - 1
+
+  ISBN_FORMAT = /\A(\d{9}[\dX]|\d{13})\z/
+  DATE_FORMAT = %r{\A(\d{4})[/-](\d{1,2})[/-](\d{1,2})\z}
 
   def initialize(user, csv_content)
     @user = user
@@ -26,26 +31,11 @@ class GoodreadsImport
     imported = 0
     skipped = 0
 
-    content = normalize_encoding(@csv_content)
+    rows = CSV.parse(normalize_encoding(@csv_content), headers: true, liberal_parsing: true)
+    raise UnrecognizedFile unless (REQUIRED_HEADERS - rows.headers).empty?
 
-    CSV.parse(content, headers: true, liberal_parsing: true).each do |row|
-      book = find_or_create_book(row)
-      if book.nil?
-        skipped += 1
-        next
-      end
-
-      # Default-scoped (active readings only) so a book the member soft-deleted
-      # from their shelf can be re-imported — a matching soft-deleted Reading
-      # doesn't count as "already on your shelf", and a fresh one is created.
-      reading = Reading.find_or_initialize_by(user: user, book: book)
-      unless reading.new_record?
-        skipped += 1
-        next
-      end
-
-      apply_row(reading, row)
-      if reading.save
+    rows.each do |row|
+      if import_row(row)
         imported += 1
       else
         skipped += 1
@@ -59,15 +49,40 @@ class GoodreadsImport
 
   attr_reader :user
 
-  # Uploaded file content typically arrives as ASCII-8BIT (binary), so a raw
-  # UTF-8 BOM literal can't be compared/stripped via String methods without
-  # raising Encoding::CompatibilityError. Strip the BOM at the byte level
-  # first, then force UTF-8 and scrub any invalid byte sequences (rather than
-  # raising) so a non-ASCII author/title doesn't crash the whole import.
+  # A savepoint per row: a row that fails or raises takes its new catalog Book with it, and
+  # the rest of the file still imports instead of stopping at a 500 with half of it saved.
+  def import_row(row)
+    Book.transaction(requires_new: true) do
+      book = find_or_create_book(row)
+      # Default scope: a soft-deleted Reading doesn't count as "already on your shelf".
+      next false if book.nil? || Reading.exists?(user: user, book: book)
+
+      reading = Reading.new(user: user, book: book)
+      apply_row(reading, row)
+      reading.save || raise(ActiveRecord::Rollback)
+    end
+  rescue ActiveRecord::ActiveRecordError, ActiveModel::RangeError, RangeError => error
+    Rails.logger.warn("GoodreadsImport: skipped a row after #{error.class}")
+    false
+  end
+
+  # Uploads arrive as binary. Excel saves "Unicode Text" as UTF-16 with a BOM and plain CSV as
+  # Windows-1252, so decode those rather than scrub them into garbage titles in the shared catalog.
   def normalize_encoding(content)
-    content = content.dup.force_encoding(Encoding::BINARY)
-    content = content.byteslice(3..) || +"" if content.start_with?("\xEF\xBB\xBF".b)
-    content.force_encoding(Encoding::UTF_8).scrub
+    content = content.b
+    text = if content.start_with?("\xFF\xFE".b) || content.start_with?("\xFE\xFF".b)
+      encoding = content.start_with?("\xFF\xFE".b) ? Encoding::UTF_16LE : Encoding::UTF_16BE
+      content.byteslice(2..).force_encoding(encoding).encode(Encoding::UTF_8, invalid: :replace, undef: :replace)
+    else
+      content = content.byteslice(3..) if content.start_with?("\xEF\xBB\xBF".b)
+      utf8 = content.dup.force_encoding(Encoding::UTF_8)
+      utf8.valid_encoding? ? utf8 : content.force_encoding(Encoding::WINDOWS_1252).encode(Encoding::UTF_8, invalid: :replace, undef: :replace)
+    end
+
+    # NULs in the header mean BOM-less UTF-16; anywhere else Postgres can't store them, and
+    # NullByteGuard skips uploaded files, so they're stripped here.
+    raise UnrecognizedFile if text[/\A[^\n]*/].include?("\0")
+    text.delete("\0")
   end
 
   def find_or_create_book(row)
@@ -75,23 +90,33 @@ class GoodreadsImport
     author = row["Author"].to_s.strip
     return nil if title.blank? || author.blank?
 
-    isbn = clean_isbn(row["ISBN13"].presence || row["ISBN"])
-
-    book = Book.find_by(isbn: isbn) if isbn.present?
-    book ||= Book.find_by("lower(title) = ? AND lower(author) = ?", title.downcase, author.downcase)
+    isbns = [clean_isbn(row["ISBN13"]), clean_isbn(row["ISBN"])].compact
+    # The member's own shelf first: a duplicate catalog row, or another copy holding the ISBN,
+    # would otherwise match a book they haven't shelved and import it a second time.
+    book = find_book(Book.where(id: user.readings.select(:book_id)), title, author, isbns) ||
+      find_book(Book.all, title, author, isbns)
     return book if book
 
-    book = Book.new(title: title, author: author, isbn: isbn, page_count: parse_page_count(row["Number of Pages"]), added_by: user)
+    book = Book.new(title: title, author: author, isbn: isbns.first, page_count: parse_page_count(row["Number of Pages"]), added_by: user)
     book.save ? book : nil
   end
 
+  def find_book(scope, title, author, isbns)
+    (scope.where(isbn: isbns).order(:id).first if isbns.any?) ||
+      # lower() on both sides: Ruby's downcase and Postgres' lower() disagree on e.g. "İ"
+      scope.where("lower(title) = lower(?) AND lower(author) = lower(?)", title, author).order(:id).first
+  end
+
+  # Goodreads wraps ISBNs as ="..."; Excel re-saves can leave "9.78074E+12" or "N/A",
+  # which would otherwise match every other book sharing the same junk value.
   def clean_isbn(raw)
-    raw.to_s.delete('="').strip.presence
+    isbn = raw.to_s.delete('-=" ').upcase
+    isbn if isbn.match?(ISBN_FORMAT)
   end
 
   def parse_page_count(raw)
     pages = raw.to_s.strip.to_i
-    pages.positive? ? pages : nil
+    pages.between?(1, MAX_PAGE_COUNT) ? pages : nil
   end
 
   def apply_row(reading, row)
@@ -101,13 +126,17 @@ class GoodreadsImport
     my_rating = row["My Rating"].to_s.strip.to_i
     reading.rating = my_rating if my_rating.between?(1, 5)
 
-    reading.review = row["My Review"].presence
+    # Goodreads exports line breaks in reviews as literal <br/> tags
+    reading.review = row["My Review"].to_s.gsub(%r{<br\s*/?>}i, "\n").presence
     reading.finished_on = parse_date(row["Date Read"])
   end
 
+  # Goodreads writes YYYY/MM/DD. Date.parse would also accept "5/12/23" or "maybe" and
+  # record a confidently wrong date, so anything else is left blank.
   def parse_date(raw)
-    Date.parse(raw.to_s.strip)
-  rescue ArgumentError, TypeError
+    year, month, day = raw.to_s.strip.match(DATE_FORMAT)&.captures&.map(&:to_i)
+    Date.new(year, month, day) if year&.between?(1, 9999) # Postgres has no year 0
+  rescue Date::Error
     nil
   end
 end
