@@ -98,4 +98,19 @@ class ReadingTest < ActiveSupport::TestCase
     assert_not reading.valid?
     assert_includes reading.errors[:finished_on], "can't be before the start date"
   end
+
+  test "an unknown enum value or a nil is_review_public is invalid rather than raising" do
+    reading = Reading.new(user: users(:member), book: books(:two), status: "reading")
+    assert reading.valid?
+
+    {status: "abandoned", rating: "six", format: "vinyl", is_review_public: nil}.each do |attr, value|
+      candidate = reading.dup
+      candidate.public_send(:"#{attr}=", value)
+      assert_not candidate.valid?, attr
+      assert candidate.errors[attr].any?, attr
+    end
+    candidate = reading.dup.tap { it.is_review_public = nil }
+    candidate.validate
+    assert_includes candidate.errors.full_messages, "Is review public must be true or false"
+  end
 end
