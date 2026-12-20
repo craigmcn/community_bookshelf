@@ -51,6 +51,13 @@ class Api::V1::Admin::UsersControllerTest < ActionDispatch::IntegrationTest
     assert_equal({"email" => users(:member).email, "from" => ["member"], "to" => ["member", "moderator"]}, log.details)
   end
 
+  test "the only admin can't send an empty role list" do
+    update_roles users(:admin), []
+
+    assert_response :unprocessable_content
+    assert users(:admin).reload.admin?
+  end
+
   test "the only admin can't remove their own admin role" do
     assert_no_difference "AuditLog.count" do
       update_roles users(:admin), ["member"]

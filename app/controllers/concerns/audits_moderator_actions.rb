@@ -35,11 +35,11 @@ module AuditsModeratorActions
     end
   end
 
-  # Raises User::SoleAdminError rather than leave no account able to reach /admin. Locking the
-  # admin role serializes role changes, so two admins can't demote each other at once.
+  # Raises User::SoleAdminError rather than leave no account able to reach /admin. The lock
+  # serializes this with other role changes and with account deletion (Role.lock_admin!).
   def update_roles_with_audit!(user, roles)
     ActiveRecord::Base.transaction do
-      Role.lock.find_by(name: "admin")
+      Role.lock_admin!
       if user.sole_admin? && roles.none? { it.name == "admin" }
         raise User::SoleAdminError, "Can't remove the admin role from the only admin."
       end
