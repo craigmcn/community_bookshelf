@@ -109,7 +109,7 @@ jobs:
 
       # The engine boots its own dummy app, so its tests can't share the host's process.
       - name: Run help engine tests
-        working-directory: engines/help
+        working-directory: engines/handbook
         env:
           RAILS_ENV: test
           DATABASE_URL: postgres://postgres:postgres@localhost:5432

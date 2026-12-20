@@ -9,7 +9,7 @@ Scope: the 16 open community_bookshelf issues, and the help engine through step 
 1. **Batch issues by file, not by number.** The 16 issues fit into 6 fix PRs and 5 API slices, and each touches one area.
 2. **Copy fixes back instead of redoing them.** bookshelf-islands#168 and #182 already contain tested fixes for #267, #273, #274, #275, #277, #285 and part of #276. Port the code and tests back here.
 3. **Run two tracks at once.** Track A (issues) and Track B (help engine) touch different files: B mostly adds new ones. Use one git worktree per track. Only the layout, routes, Gemfile and `package.json` overlap, and those merges are trivial.
-4. **Trim help engine v1.** Postgres and LIKE search only; the MySQL adapter, versioning and localization wait until a host needs them. Keep the engine in this repo as a path gem (`engines/help`), and move it to its own repo only when bookshelf-islands adopts it.
+4. **Trim help engine v1.** Postgres and LIKE search only; the MySQL adapter, versioning and localization wait until a host needs them. Keep the engine in this repo as a path gem (`engines/handbook`), and move it to its own repo only when bookshelf-islands adopts it.
 5. **Don't keep #219 in lockstep with the siblings.** Lockstep (Plan A) adds each contract slice only when the paired api/spa feature is built, and that is what makes #219 slow. Add the remaining slices here now. The port issues already exist in bookshelf-api and bookshelf-spa (for example api#81, api#82, spa#36, spa#37).
 
 ## Before starting
@@ -52,8 +52,8 @@ Each slice adds routes, jbuilder views, `doc/openapi.yaml` paths, contract-test 
 | PR | Design step | Contents |
 |---|---|---|
 | H0 (no code) | open question | Done (Dec 20): `initial-entries-draft.md` rewritten from the three guides and checked against the routes and views. It also fixed two stale member-guide claims (books added by hand, a single regenerable API token). |
-| H1 `feat/help-engine-scaffold` | 1 | Done (#303), including the Bookshelf roles adapter. Enable Action Text (`require "action_text/engine"`, `action_text:install`, `trix` and `@rails/actiontext` through esbuild). Add `blob:` to the CSP's `img_src` for Trix upload previews. Override `active_storage/blobs/_blob.html.erb` to link the original blob, because the default partial asks for a resized variant, which needs `image_processing` and libvips, and avatars already avoid that dependency. Scaffold `engines/help` (`rails plugin new help --mountable`) as a path gem with the configuration API. |
-| H2 `feat/help-models` | 2 | The five `help_` tables (not versions), models, slugs (`to_param`), and editor CRUD with ordering. Limit Active Storage direct uploads (which Trix uses) to help editors, since the stock endpoint takes uploads from anyone. |
+| H1 `feat/help-engine-scaffold` | 1 | Done (#303), including the Bookshelf roles adapter. Enable Action Text (`require "action_text/engine"`, `action_text:install`, `trix` and `@rails/actiontext` through esbuild). Add `blob:` to the CSP's `img_src` for Trix upload previews. Override `active_storage/blobs/_blob.html.erb` to link the original blob, because the default partial asks for a resized variant, which needs `image_processing` and libvips, and avatars already avoid that dependency. Scaffold `engines/handbook` (`rails plugin new handbook --mountable`) as a path gem with the configuration API. |
+| H2 `feat/help-models` | 2 | The five `handbook_` tables (not versions), models, slugs (`to_param`), and editor CRUD with ordering. Limit Active Storage direct uploads (which Trix uses) to help editors, since the stock endpoint takes uploads from anyone. |
 | H3 `feat/help-pages` | 3 | Role-gated `/help` pages with anchored entries; edit-mode toggle; content import (below). **Checkpoint:** use it for a while and decide whether the engine is worth keeping, as `design.md` suggests. |
 | H4 `feat/help-contexts` | 4 | URL paste, `recognize_path` normalization, `help_link_for_current_page` in the navbar. |
 | H5 `feat/help-panel` | 5 | Turbo Frame offcanvas panel with a Stimulus controller. |
@@ -61,7 +61,7 @@ Each slice adds routes, jbuilder views, `doc/openapi.yaml` paths, contract-test 
 | H7 `feat/help-search` | 7 | Query parser, a Postgres adapter (GIN tsvector) and a LIKE adapter. |
 | H8 `test/help-e2e` | | Playwright help specs, `doc/e2e_parity_scenarios.md` regenerated, and port issues filed in the three siblings. |
 
-**Help content as data.** `db:seed` creates only roles in production (#250), but help content is real content that every environment needs. Keep the entries in `db/help/*.yml` (Markdown bodies converted to Action Text on import) and load them with an idempotent `bin/rails help:import`. All three apps can then load the same file, which keeps them indistinguishable.
+**Help content as data.** `db:seed` creates only roles in production (#250), but help content is real content that every environment needs. Keep the entries in `db/help/*.yml` (Markdown bodies converted to Action Text on import) and load them with an idempotent `bin/rails handbook:import`. All three apps can then load the same file, which keeps them indistinguishable.
 
 ### Draft corrections (for H0)
 

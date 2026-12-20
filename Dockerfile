@@ -49,8 +49,8 @@ COPY vendor/* ./vendor/
 COPY Gemfile Gemfile.lock ./
 # Path gems need their gemspec (and what it requires) for bundle install; the rest arrives
 # with COPY . . below, so editing an engine doesn't invalidate this layer.
-COPY engines/help/help.gemspec ./engines/help/
-COPY engines/help/lib/help/version.rb ./engines/help/lib/help/
+COPY engines/handbook/handbook.gemspec ./engines/handbook/
+COPY engines/handbook/lib/handbook/version.rb ./engines/handbook/lib/handbook/
 
 RUN bundle install && \
     rm -rf ~/.bundle/ "${BUNDLE_PATH}"/ruby/*/cache "${BUNDLE_PATH}"/ruby/*/bundler/gems/*/.git && \

@@ -30,13 +30,13 @@ Decisions worth remembering:
 - **Slugs.** `to_param` returns `"#{id}-#{title.parameterize}"`. `find` casts to the leading integer, so links stay stable when titles change. Entry anchors use the same pattern.
 - **Roles.** An empty array means public. JSON is portable across both databases, but containment queries are not (`JSON_CONTAINS` on MySQL, `@>` on Postgres). Help sets are small, so resolve the user’s accessible page ids in Ruby and query with `where(id: ids)`. That keeps authorization out of SQL.
 - **Contexts.** `pattern` holds the normalized path with placeholders (`/projects/:id/edit`). `controller_path` and `action_name` come from `recognize_path` when the admin pastes a URL, so matching survives route constraints.
-- **Counters.** Cached counts on the page avoid aggregate queries on the main page; `help_votes` stays the source of truth.
+- **Counters.** Cached counts on the page avoid aggregate queries on the main page; `handbook_votes` stays the source of truth.
 
 ## Entry bodies and images
 
-Entries declare `has_rich_text :body`, so the host app must have Action Text and Active Storage installed (`bin/rails action_text:install`). The engine’s gemspec depends on both, its install notes say so, and it ships no migrations for their tables. Rows are stored with `record_type` `Help::Entry`, and the Trix editor handles formatting and image uploads.
+Entries declare `has_rich_text :body`, so the host app must have Action Text and Active Storage installed (`bin/rails action_text:install`). The engine’s gemspec depends on both, its install notes say so, and it ships no migrations for their tables. Rows are stored with `record_type` `Handbook::Entry`, and the Trix editor handles formatting and image uploads.
 
-- Search text: a callback copies `body.to_plain_text` into `help_entries.search_text`, so both databases index the same plain text.
+- Search text: a callback copies `body.to_plain_text` into `handbook_entries.search_text`, so both databases index the same plain text.
 - Rendering: `entry.body` renders through Action Text; the entry title is the anchored heading (`id-title` slug).
 - Uploads: Trix sends images to Active Storage by direct upload, using whatever storage service the host app configures.
 - Dummy app: the engine’s test app needs both installed, or the specs cannot cover entries.
@@ -45,14 +45,16 @@ The Bookshelf apps have neither Action Text nor Active Storage yet, so each need
 
 ## Engine layout
 
-A mountable, isolated engine (`rails plugin new help --mountable`) kept in your own repo and pulled in as a path or git gem.
+The engine is named Handbook (gem `handbook`, module `Handbook`, tables `handbook_*`), so it can be published as a gem; it still mounts at `/help`, so users only ever see "help".
+
+A mountable, isolated engine (`rails plugin new handbook --mountable`) kept in your own repo and pulled in as a path or git gem.
 
 ```text
-help/
+handbook/
   app/
-    models/help/
+    models/handbook/
       section.rb  page.rb  entry.rb  context.rb  vote.rb
-    controllers/help/
+    controllers/handbook/
       pages_controller.rb      # show, edit, update, new, create
       sections_controller.rb   # admin ordering and CRUD
       entries_controller.rb    # inline add, edit, reorder
@@ -60,11 +62,11 @@ help/
       votes_controller.rb      # was this helpful?
       searches_controller.rb
       home_controller.rb       # top 5 most viewed, top 5 most helpful, search box
-    views/help/
+    views/handbook/
       pages/show  pages/_panel   # same content for /help, offcanvas and modal
-    javascript/help/
+    javascript/handbook/
       panel_controller.js        # Stimulus: opens the Turbo Frame panel
-  lib/help/
+  lib/handbook/
     configuration.rb  context_resolver.rb  query_parser.rb
     search/{postgres,mysql,like}_adapter.rb
     helpers.rb                   # help_link_for_current_page
@@ -90,8 +92,8 @@ Admins edit inside the help system: viewing a page they are authorized to edit s
 The engine knows nothing about your user model or roles; the host app supplies four callables in an initializer.
 
 ```ruby
-# config/initializers/help.rb
-Help.configure do |c|
+# config/initializers/handbook.rb
+Handbook.configure do |c|
   c.current_user  = ->(controller) { controller.current_user }
   c.user_roles    = ->(user) { %w[participant registrar super_admin].select { |r| user&.public_send("is_#{r}") } }
   c.can_edit      = ->(user) { user&.is_super_admin }
@@ -116,7 +118,7 @@ Roles sit behind a small adapter (`user_roles` and `can_edit`). The Bookshelf ap
 
 ## Search, votes and view counts
 
-**Search.** A query parser turns input like `"text with space" +required -excluded other` into required terms, excluded terms, phrases and optional terms. One adapter per database then runs it against `help_entries.search_text` plus page and section titles:
+**Search.** A query parser turns input like `"text with space" +required -excluded other` into required terms, excluded terms, phrases and optional terms. One adapter per database then runs it against `handbook_entries.search_text` plus page and section titles:
 
 | Adapter | Approach | Caveat |
 | --- | --- | --- |
@@ -135,7 +137,7 @@ Results are filtered to pages the user’s roles allow before they are shown, in
 - prefetch requests and obvious bots
 - repeat views from one session inside a short window
 
-Increment with `update_counters` so concurrent views do not race. If you later want “most viewed this month”, add a `help_page_views` log table as an option.
+Increment with `update_counters` so concurrent views do not race. If you later want “most viewed this month”, add a `handbook_page_views` log table as an option.
 
 **Top 5 lists.** Both lists (most viewed, most helpful) are filtered by the user’s roles, so restricted page titles never leak through the home page.
 
