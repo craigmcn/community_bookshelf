@@ -12,11 +12,11 @@ class Help::ConfigurationTest < ActiveSupport::TestCase
     assert_equal :auto, @config.search
   end
 
-  test "the default current_user asks the controller, and copes with one that has none" do
-    controller = Struct.new(:current_user).new(:someone)
+  test "user_for refuses to guess until the host sets current_user" do
+    assert_raises(Help::ConfigurationError) { @config.user_for(Object.new) }
 
-    assert_equal :someone, @config.user_for(controller)
-    assert_nil @config.user_for(Object.new)
+    @config.current_user = ->(controller) { controller.fetch(:user) }
+    assert_equal :someone, @config.user_for({user: :someone})
   end
 
   test "roles_for returns unique strings and none for a signed-out visitor" do
@@ -68,6 +68,7 @@ class Help::ConfigurationTest < ActiveSupport::TestCase
     assert_equal :postgres, @config.search
 
     assert_raises(ArgumentError) { @config.search = :sqlite }
+    assert_raises(ArgumentError) { @config.search = nil }
   end
 
   test "Help.configure yields the shared configuration" do

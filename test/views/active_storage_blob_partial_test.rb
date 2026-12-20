@@ -21,4 +21,14 @@ class ActiveStorageBlobPartialTest < ActionView::TestCase
     assert_select "figure.attachment--file img", count: 0
     assert_select ".attachment__name", "notes.txt"
   end
+
+  test "an SVG, which Active Storage serves as a download, shows as a file rather than a broken image" do
+    svg = '<svg xmlns="http://www.w3.org/2000/svg"/>'
+    blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new(svg), filename: "logo.svg", content_type: "image/svg+xml")
+
+    render partial: "active_storage/blobs/blob", locals: {blob: blob}
+
+    assert_select "figure.attachment--file img", count: 0
+    assert_select ".attachment__name", "logo.svg"
+  end
 end

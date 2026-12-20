@@ -1,6 +1,8 @@
 module Help
   # The host app's side of the engine: who the user is, which roles they hold and whether
   # they may edit. The engine knows nothing about the host's user model beyond these callables.
+  class ConfigurationError < StandardError; end
+
   class Configuration
     SEARCH_ADAPTERS = %i[auto postgres mysql like].freeze
     BOT_USER_AGENT = /bot|crawl|spider/i
@@ -8,7 +10,9 @@ module Help
     attr_reader :current_user, :user_roles, :can_edit, :count_views, :search
 
     def initialize
-      self.current_user = ->(controller) { controller.try(:current_user) }
+      # No default: the engine's controllers don't inherit the host's, so a guess like
+      # controller.current_user would either raise or quietly treat everyone as signed out.
+      @current_user = nil
       self.user_roles = ->(_user) { [] }
       self.can_edit = ->(_user) { false }
       self.count_views = ->(user, request) { !editor?(user) && !request.user_agent.to_s.match?(BOT_USER_AGENT) }
@@ -24,7 +28,7 @@ module Help
     end
 
     def search=(adapter)
-      adapter = adapter.to_sym
+      adapter = adapter.to_sym if adapter.respond_to?(:to_sym)
       unless SEARCH_ADAPTERS.include?(adapter)
         raise ArgumentError, "Help config.search must be one of #{SEARCH_ADAPTERS.join(", ")}, not #{adapter}"
       end
@@ -32,7 +36,11 @@ module Help
       @search = adapter
     end
 
-    def user_for(controller) = current_user.call(controller)
+    def user_for(controller)
+      raise ConfigurationError, "Set Help.config.current_user in an initializer" unless current_user
+
+      current_user.call(controller)
+    end
 
     # Strings, so they compare with the roles arrays stored on sections and pages. A signed-out
     # visitor has none, which matches only public pages.

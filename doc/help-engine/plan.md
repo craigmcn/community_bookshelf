@@ -52,9 +52,9 @@ Each slice adds routes, jbuilder views, `doc/openapi.yaml` paths, contract-test 
 | PR | Design step | Contents |
 |---|---|---|
 | H0 (no code) | open question | Done (Dec 20): `initial-entries-draft.md` rewritten from the three guides and checked against the routes and views. It also fixed two stale member-guide claims (books added by hand, a single regenerable API token). |
-| H1 `feat/help-engine-scaffold` | 1 | Enable Action Text (`require "action_text/engine"`, `action_text:install`, `trix` and `@rails/actiontext` through esbuild). Add `blob:` to the CSP's `img_src` for Trix upload previews. Override `active_storage/blobs/_blob.html.erb` to link the original blob, because the default partial asks for a resized variant, which needs `image_processing` and libvips, and avatars already avoid that dependency. Scaffold `engines/help` (`rails plugin new help --mountable`) as a path gem with the configuration API. |
-| H2 `feat/help-models` | 2 | The five `help_` tables (not versions), models, slugs (`to_param`), and editor CRUD with ordering. |
-| H3 `feat/help-pages` | 3 | Role-gated `/help` pages with anchored entries; the Bookshelf roles adapter (`user_roles` from `member?`/`moderator?`/`admin?`; `can_edit` for admins); edit-mode toggle; content import (below). **Checkpoint:** use it for a while and decide whether the engine is worth keeping, as `design.md` suggests. |
+| H1 `feat/help-engine-scaffold` | 1 | Done (#303), including the Bookshelf roles adapter. Enable Action Text (`require "action_text/engine"`, `action_text:install`, `trix` and `@rails/actiontext` through esbuild). Add `blob:` to the CSP's `img_src` for Trix upload previews. Override `active_storage/blobs/_blob.html.erb` to link the original blob, because the default partial asks for a resized variant, which needs `image_processing` and libvips, and avatars already avoid that dependency. Scaffold `engines/help` (`rails plugin new help --mountable`) as a path gem with the configuration API. |
+| H2 `feat/help-models` | 2 | The five `help_` tables (not versions), models, slugs (`to_param`), and editor CRUD with ordering. Limit Active Storage direct uploads (which Trix uses) to help editors, since the stock endpoint takes uploads from anyone. |
+| H3 `feat/help-pages` | 3 | Role-gated `/help` pages with anchored entries; edit-mode toggle; content import (below). **Checkpoint:** use it for a while and decide whether the engine is worth keeping, as `design.md` suggests. |
 | H4 `feat/help-contexts` | 4 | URL paste, `recognize_path` normalization, `help_link_for_current_page` in the navbar. |
 | H5 `feat/help-panel` | 5 | Turbo Frame offcanvas panel with a Stimulus controller. |
 | H6 `feat/help-votes-views` | 6 | Votes (signed cookie for anonymous visitors), view counting rules, Wilson-ranked home lists. |
@@ -65,7 +65,7 @@ Each slice adds routes, jbuilder views, `doc/openapi.yaml` paths, contract-test 
 
 ### Draft corrections (for H0)
 
-- Auth is Clearance, not Devise: `/sign_up`, `/sign_in`, `/passwords/new`, `/users/:user_id/password/edit`. Sign out is a navbar item, not an account menu.
+- Auth is Clearance, not Devise: `/sign_up`, `/sign_in`, `/passwords/new`, `/users/:user_id/password/edit`. Sign Out is in the account dropdown.
 - There is no review-flagging queue and no `/moderation`. Moderators use `/admin/readings` (the Reviewed Readings queue) and delete comments and posts inline. Rewrite "Handling flagged reviews" from `moderator-guide.md`.
 - The admin area is `/admin` (dashboard), `/admin/users`, `/admin/readings` and `/admin/audit_logs`. Role editing allows several roles at once; the sole-admin guard (#272) belongs in the entry.
 - Books are added through Open Library search (`/book_search`) as well as `/books/new`. Members can add books; only moderators and above can edit or delete them, and deleting a book cascades to readings, buddy reads and clubs.

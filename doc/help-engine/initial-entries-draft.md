@@ -60,7 +60,7 @@ A book page shows the cover, author, ISBN, page count, publish date, series, des
 
 #### Community Readings
 
-The **Community Readings** table on a book page shows what every member has logged for it: reader, status, rating, format and review. A private review shows as "Review is private". Choose a review to open it, where you can like it or comment on it.
+The **Community Readings** table on a book page shows what every member has logged for it: reader, status, rating, format and review. A private review shows as "Review is private". If you're signed in, choose a review to open it, where you can like it or comment on it.
 
 ### Series
 
@@ -122,7 +122,7 @@ Visible to: members. Context paths: `/readings/:id`, `/readings/:id/edit`.
 
 #### Who can see your review
 
-Reviews are public by default. Uncheck the public option on a reading to make its review private: then only you and moderators can read it, and other members see "Review is private". Only public reviews appear on your profile and in your followers' feeds.
+Reviews are public by default. Uncheck **Visible to other members** on a reading to make its review private: then only you and moderators can read it, and other members see "Review is private". Only public reviews appear on your profile and in your followers' feeds.
 
 #### Likes and comments
 
@@ -180,7 +180,7 @@ A buddy read pairs you with one other member to read a book together. Invite the
 
 #### Ending a buddy read
 
-Either of you can choose **Cancel** while an invite is pending or once it's accepted, or **Mark Completed** once you've both finished. A declined or cancelled buddy read stops accepting new messages.
+Either of you can choose **Cancel** while an invite is pending or once it's accepted, and either of you can choose **Mark Completed** once it's accepted. A declined or cancelled buddy read stops accepting new messages.
 
 ### Book clubs
 
@@ -226,7 +226,7 @@ Your streak counts the books you've finished in a row with no more than 30 days 
 
 #### Badges
 
-Badges are awarded automatically for finishing books, writing reviews, building a streak and completing a challenge, in several tiers each. Once earned, a badge is yours for good. Your account page shows every badge, earned or not; your profile shows the ones you've earned.
+Badges are awarded automatically for finishing books, writing reviews, building a streak and completing a challenge, in several tiers each. Once earned, a badge is yours for good. Your account page and your profile show the badges you've earned.
 
 ### My Stats
 
@@ -252,7 +252,7 @@ Enter favorite genres as a comma-separated list, like the genre tags on a book. 
 
 #### Deleting your account
 
-**Delete my account**, at the bottom of My Account, permanently deletes your readings, reviews, lists and everything else that's yours, after you re-enter your password. Books you added stay in the catalog, credited to "Deleted user". This can't be undone. If you're the only admin, make someone else an admin first.
+**Delete my account**, at the bottom of My Account, permanently deletes your readings, reviews, lists and everything else that's yours, after you re-enter your password. Books you added and clubs you started stay, credited to "Deleted user". This can't be undone. If you're the only admin, make someone else an admin first.
 
 ### API tokens
 
@@ -320,11 +320,11 @@ Visible to: admins. Context paths: `/admin/users`, `/admin/users/:id/edit`.
 
 #### How to change a user's roles
 
-Open **Users** in the Admin menu, choose **Edit Roles** for a user, tick the roles they should have and choose **Update Roles**. A user can hold several roles at once, so moderators and admins usually keep the member role too. Removing every role takes away even member permissions.
+Open **Users** in the Admin menu, choose **Edit Roles** for a user, tick the roles they should have and choose **Update Roles**. A user can hold several roles at once. Every signed-in user has member permissions whatever their roles, so removing every role leaves them a member.
 
 #### What each role can do
 
-Members log readings, add books and use the social features. Moderators can also edit and delete books and series and moderate readings, reviews, comments and posts. Admins can do all of that, open the dashboard and change roles.
+Members log readings, add books and use the social features. Moderators can also edit and delete books, create, edit and delete series, and moderate readings, reviews, comments and posts. Admins can do all of that, open the dashboard and change roles.
 
 #### Keeping at least one admin
 

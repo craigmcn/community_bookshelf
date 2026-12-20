@@ -7,6 +7,8 @@ module.exports = {
       content: [
         './app/views/**/*.html.erb',
         './app/javascript/**/*.js',
+        // The help engine's views use the host's Bootstrap build
+        './engines/*/app/views/**/*.html.erb',
       ],
       safelist: {
         // Dynamically built classes that don't appear literally in templates

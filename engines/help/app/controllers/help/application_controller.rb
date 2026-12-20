@@ -14,7 +14,11 @@ module Help
 
     def help_roles = @help_roles ||= Help.config.roles_for(help_user)
 
-    def help_editor? = Help.config.editor?(help_user)
+    def help_editor?
+      return @help_editor if defined?(@help_editor)
+
+      @help_editor = Help.config.editor?(help_user)
+    end
 
     def require_help_editor!
       head :forbidden unless help_editor?

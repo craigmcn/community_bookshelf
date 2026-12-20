@@ -29,9 +29,9 @@ visit it directly.
 - Click **Edit Roles** (or navigate to a user's edit page) to check/uncheck
   the `member`, `moderator`, and `admin` roles for that user.
 - A user can hold multiple roles at once — e.g. a user can be both
-  `moderator` and `admin` simultaneously. Removing every role from a user
-  leaves them without member-level permissions, so be careful clearing all
-  checkboxes.
+  `moderator` and `admin` simultaneously. Every signed-in user has
+  member-level permissions whatever their roles, so clearing every checkbox
+  leaves them a member, not locked out.
 - There's no separate "promote"/"demote" action — role changes are just
   toggling checkboxes and saving.
 - The only admin can't remove their own `admin` role, since nobody could
