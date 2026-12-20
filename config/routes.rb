@@ -3,7 +3,8 @@ Rails.application.routes.draw do
     resource :review_like, only: [:create, :destroy]
     resources :review_comments, only: [:create, :destroy]
     collection do
-      get :export
+      # always CSV, so a signed-out visit to /readings/export isn't stored as an HTML return page
+      get :export, defaults: {format: :csv}
     end
     post :reread, on: :member
   end

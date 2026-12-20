@@ -60,16 +60,16 @@ class ReadingsController < ApplicationController
       csv << ["Title", "Author", "ISBN", "Status", "Rating", "Format", "Started On", "Finished On", "Progress Percent", "Review", "Review Public", "Date Added"]
       readings.each do |reading|
         csv << [
-          reading.book.title,
-          reading.book.author,
-          reading.book.isbn,
+          csv_text(reading.book.title),
+          csv_text(reading.book.author),
+          csv_text(reading.book.isbn),
           reading.status_label,
           Reading.ratings[reading.rating],
           reading.format,
           reading.started_on,
           reading.finished_on,
           reading.progress_percent,
-          reading.review,
+          csv_text(reading.review),
           reading.is_review_public,
           reading.created_at.to_date
         ]
@@ -126,6 +126,15 @@ class ReadingsController < ApplicationController
   end
 
   private
+
+  # Catalog titles and reviews are user-written, and a spreadsheet would run a cell starting
+  # with one of these as a formula; OWASP's fix is a leading apostrophe.
+  FORMULA_PREFIX = /\A[=+\-@\t\r]/
+  private_constant :FORMULA_PREFIX
+
+  def csv_text(value)
+    (value.is_a?(String) && value.match?(FORMULA_PREFIX)) ? "'#{value}" : value
+  end
 
   def set_reading
     @reading = Reading.with_deleted.find(params.expect(:id))

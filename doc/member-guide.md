@@ -107,7 +107,9 @@ with it and aren't already on your shelf.
 moving your data in and out:
 
 - **Export CSV** downloads every reading you've logged — book, status,
-  rating, format, dates, progress, and review — as a CSV file.
+  rating, format, dates, progress, and review — as a CSV file. A title,
+  author, ISBN or review that starts with `=`, `+`, `-` or `@` gets a leading
+  `'`, so a spreadsheet shows it as text instead of running it as a formula.
 - **Import from Goodreads** uploads a CSV file from Goodreads' *My Books →
   Import and export → Export Library*. Each row is matched to an existing
   book in the catalog by ISBN or title/author where possible, or added as a
