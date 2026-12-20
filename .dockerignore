@@ -43,3 +43,6 @@
 # Ignore Docker-related files
 /.dockerignore
 /Dockerfile*
+
+# Engine test suites and their dummy apps run in CI, not in the image.
+/engines/*/test/

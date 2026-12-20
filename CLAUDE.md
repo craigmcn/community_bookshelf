@@ -22,6 +22,7 @@ If work in any repo adds or changes a feature, process (CI, security config, obs
 - **External API**: Open Library (book search + cover images via Faraday)
 - **Background jobs / Cache**: solid_queue, solid_cache (DB-backed)
 - **File uploads**: Active Storage, local disk service (`config/storage.yml`) in every environment
+- **Rich text**: Action Text (Trix), used by the help engine's entries; see Help engine (Handbook) below
 - **Mailers**: `ApplicationMailer`/`UserMailer`/`NotificationsMailer` via Action Mailer; `letter_opener` in development, `:test` delivery in test; shared `layouts/mailer.html.erb` carries inline-CSS branding used by every transactional email
 - **Pagination**: Pagy (`~> 43.6`), Bootstrap-styled nav via `@pagy.series_nav(:bootstrap)`
 - **Charts**: Chartkick (view helpers) + Chart.js (JS renderer, bundled via esbuild — `import "chartkick/chart.js"` in `app/javascript/application.js`), `groupdate` gem for month-bucketed trend queries
@@ -60,6 +61,8 @@ yarn build                              # compile JS
 yarn build:css                          # compile Sass
 
 yarn test:e2e                           # Playwright e2e (starts its own server, see below)
+
+(cd engines/handbook && bin/rails db:test:prepare && bin/rails test)  # help engine tests (own dummy app)
 ```
 
 ## Domain Model
@@ -302,6 +305,12 @@ Changes to JS or CSS require `yarn build` / `yarn build:css` (or keep `bin/dev` 
 - **Contract test (#271):** `test/support/openapi_contract.rb` (loaded by `test_helper.rb`) checks every `/api/v1` response an integration test receives against `doc/openapi.yaml`, with `json_schemer`. An undocumented path (unless it 404s because nothing routes it), an undocumented status, a field the schema doesn't list, a body where the spec documents none (or none where it documents one, except a 304), and a non-JSON media type all fail the test, so the API tests double as contract tests and a spec change must match the code. It uses a strict copy of the spec: `additionalProperties: false` on every object that lists properties, with each object `allOf` merged first (OpenAPI 3.0 has no `unevaluatedProperties`); parts that define the same property raise rather than silently keeping one. Statuses any operation can return (400 from `NullByteGuard`, 429) live once in the spec's root `x-common-responses`. In OpenAPI 3.0.3 `nullable: true` doesn't extend an `enum`, so a nullable enum lists `null` too. `OPENAPI_COVERAGE=1 PARALLEL_WORKERS=1 bin/rails test test/controllers/api` lists documented operations no test saw succeed, so their success bodies are never checked (none today); with parallel workers it says so instead of listing everything. `test/lib/openapi_contract_test.rb` tests the checker itself.
 - No API versioning beyond `v1` exists yet — `Api::V1::BaseController` is the only version; a breaking change would need a new `Api::V2` namespace rather than mutating `v1` in place.
 - `test_helper.rb`'s `auth_headers(user, scopes: ApiToken::SCOPES)` (default: every scope) generates a fresh `ApiToken` per call via `ApiToken.generate!` and returns the `Authorization` header — tests that need to verify scope enforcement pass a narrower `scopes:` list.
+
+### Help engine (Handbook)
+- `engines/handbook` is a mountable, isolated engine (`Handbook::`, gem `handbook`, named to be publishable as a RubyGem), pulled in as a path gem; `doc/help-engine/plan.md` has the build order (H1 scaffold done, models from H2) and `initial-entries-draft.md` the first content. It isn't mounted yet; H3 mounts it at `/help`.
+- It runs on the host's bundle: there's no engine Gemfile or lockfile, `bin/rails` and `test/dummy/config/boot.rb` point `BUNDLE_GEMFILE` at the root Gemfile, and the dummy app requires only Rails and `handbook` (not `Bundler.require`, which would load Clearance, Bullet and the rest). Its tests run in their own process (`bin/rails db:test:prepare`, then `bin/rails test`, since its `bin/rails` can't chain them), as a separate CI step, against `handbook_dummy_test`. The Dockerfile copies only the gemspec and `lib/handbook/version.rb` before `bundle install` (so engine edits keep the gem layer cached); `.dockerignore` leaves out engine tests. `postcss.config.js` purges against the engine's views too.
+- `config/initializers/handbook.rb` is the Bookshelf adapter. `current_user` reads Clearance's session from `request.env[:clearance]`, since `Handbook::ApplicationController` inherits `ActionController::Base`, not the host's controller; the engine has no default and raises `Handbook::ConfigurationError` until it's set. Every signed-in user holds the `member` help role (`User#member?` means "neither moderator nor admin", so it can't be used), plus `moderator`/`admin` from their actual roles; only admins edit (`can_edit`). `Handbook::Configuration` rejects a non-callable or an unknown search adapter, and never calls `user_roles`/`can_edit` for a signed-out visitor.
+- Action Text: Trix and `@rails/actiontext` are their own esbuild entry, `app/javascript/rich_text.js` (about 300KB), for editor pages to include through `content_for :head`; they're not in `application.js`. `actiontext.css` is likewise its own stylesheet, for pages that show rich text. `app/views/active_storage/blobs/_blob.html.erb` links the original image, because the stock partial asks for a variant (no `image_processing`/libvips here); only `ActiveStorage.web_image_content_types` get an `<img>`, since SVG is served as a download. Active Storage's direct-upload endpoint accepts anyone's uploads; H2 limits it to help editors. The CSP's `img_src` allows `blob:` for Trix upload previews.
 
 ## Playwright e2e (cross-app parity)
 

@@ -47,6 +47,10 @@ RUN curl -sL https://github.com/nodenv/node-build/archive/master.tar.gz | tar xz
 # Install application gems
 COPY vendor/* ./vendor/
 COPY Gemfile Gemfile.lock ./
+# Path gems need their gemspec (and what it requires) for bundle install; the rest arrives
+# with COPY . . below, so editing an engine doesn't invalidate this layer.
+COPY engines/handbook/handbook.gemspec ./engines/handbook/
+COPY engines/handbook/lib/handbook/version.rb ./engines/handbook/lib/handbook/
 
 RUN bundle install && \
     rm -rf ~/.bundle/ "${BUNDLE_PATH}"/ruby/*/cache "${BUNDLE_PATH}"/ruby/*/bundler/gems/*/.git && \

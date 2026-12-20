@@ -1,0 +1,18 @@
+<%# Links the original image rather than Action Text's resized variant, which would
+    need image_processing and libvips; avatars avoid that dependency too. Only web image types get
+    an <img>: Active Storage serves SVG as a download, and browsers can't show HEIC or TIFF. %>
+<% web_image = blob.content_type.in?(ActiveStorage.web_image_content_types + %w[image/avif]) %>
+<figure class="attachment attachment--<%= web_image ? "preview" : "file" %> attachment--<%= blob.filename.extension %>">
+  <% if web_image %>
+    <%= image_tag rails_blob_path(blob), alt: blob.try(:caption).presence || blob.filename.to_s, class: "img-fluid" %>
+  <% end %>
+
+  <figcaption class="attachment__caption">
+    <% if caption = blob.try(:caption) %>
+      <%= caption %>
+    <% else %>
+      <span class="attachment__name"><%= blob.filename %></span>
+      <span class="attachment__size"><%= number_to_human_size blob.byte_size %></span>
+    <% end %>
+  </figcaption>
+</figure>

@@ -41,9 +41,10 @@ resend link until you do.
   This can't be undone, and requires re-entering your password to confirm.
   If you're the app's only admin, deletion is blocked until you promote
   someone else to admin first — see the Admin Guide.
-- **API Access** — every account has an API token for scripting against your
-  own data. See the [API Guide](api-guide.md) for how to use it; regenerate
-  it any time from this same page.
+- **API Access** — choose **Manage** to create named API tokens for
+  scripting against your own data, each with its own scopes and expiry. A
+  token is shown once, when you create it; revoke it from the same page.
+  See the [API Guide](api-guide.md) for how to use one.
 
 ## Browsing books
 
@@ -63,8 +64,9 @@ resend link until you do.
 - **Series** (`/series`) lists book series; a series page shows every book in
   it in reading order.
 - **Adding a book**: any signed-in member can add a new book to the catalog.
-  Search Open Library from the add-book form to pull in the title, author,
-  cover, and description automatically, or enter details by hand. Genre,
+  Search Open Library from the add-book form and pick a result to fill in
+  the title, author, cover, and description; a book Open Library doesn't
+  list can't be added yet. Genre,
   mood, and pace tags are each entered as their own comma-separated field.
 
 ## Logging readings ("My Shelf")
