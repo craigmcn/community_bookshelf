@@ -52,6 +52,17 @@ class Api::V1::BuddyReadsControllerTest < ActionDispatch::IntegrationTest
     assert_equal @moderator.display_name, json_row["partner"]["display_name"]
   end
 
+  test "a participant sees the buddy read with its messages" do
+    buddy_read = BuddyRead.create!(book: books(:one), initiator: @member, partner: @moderator, status: "accepted")
+    buddy_read.messages.create!(user: @moderator, body: "Chapter 3 already?")
+
+    get api_v1_buddy_read_url(buddy_read), headers: auth_headers(@member)
+    assert_response :success
+    json = JSON.parse(response.body)
+    assert_equal buddy_read.id, json["id"]
+    assert_equal ["Chapter 3 already?"], json["messages"].pluck("body")
+  end
+
   test "a third party cannot view someone else's buddy read" do
     buddy_read = BuddyRead.create!(book: books(:one), initiator: @member, partner: @moderator)
 

@@ -1,13 +1,22 @@
 require "csv"
 
-# Turns a Goodreads "Export Library" CSV into Readings, matching Books by ISBN, then title+author,
-# on the member's own shelf first and then the whole catalog, before creating one. A book already
-# on the shelf (an active Reading) is skipped, so re-uploading is a no-op, while one soft-deleted
-# from it is imported afresh.
+# Turns a Goodreads "Export Library" CSV into Readings, matching Books by ISBN or title+author
+# (preferring one already on the member's shelf) before creating one. A book already on the shelf
+# (an active Reading) is skipped, so re-uploading is a no-op, while one soft-deleted from it is
+# imported afresh.
 class GoodreadsImport
   Result = Struct.new(:imported_count, :skipped_count)
 
   class UnrecognizedFile < StandardError; end
+  class TooManyRows < StandardError; end
+  class AlreadyRunning < StandardError; end
+
+  # The import runs inside the request (a few ms a row), so this keeps it under the proxy's ~30s
+  # timeout. Re-uploading skips rows already imported, so a bigger library can go in parts.
+  MAX_ROWS = 3_000
+  BATCH_SIZE = 50
+  # Namespaces the per-user advisory lock (the other key is the user id)
+  LOCK_KEY = 4_279
 
   SHELF_STATUS = {
     "read" => "finished",
@@ -35,16 +44,31 @@ class GoodreadsImport
     content = normalize_encoding(@csv_content)
     # Excel's "Unicode Text" (the UTF-16 save) is tab-delimited
     col_sep = (content[/\A[^\n]*/].include?("\t") && !content[/\A[^\n]*/].include?(",")) ? "\t" : ","
-    rows = CSV.parse(content, headers: true, liberal_parsing: true, col_sep: col_sep)
+    rows = CSV.parse(content, headers: true, liberal_parsing: true, col_sep: col_sep, skip_blanks: true)
     raise UnrecognizedFile unless (REQUIRED_HEADERS - rows.headers).empty?
+    raise TooManyRows if rows.size > MAX_ROWS
 
-    rows.each do |row|
-      if import_row(row)
-        imported += 1
-      else
-        skipped += 1
+    with_import_lock do
+      # Loaded once rather than queried per row, which is why two imports for one member can't
+      # overlap. Default scope: a soft-deleted Reading doesn't count as "already on your shelf".
+      @shelved_book_ids = user.readings.pluck(:book_id).to_set
+
+      # One commit per batch instead of per row, since each commit waits on a disk flush. Rows
+      # keep their own savepoints, and a batch stays under Postgres' 64-subtransaction cache.
+      # An unexpected error loses only its own batch: earlier ones stay, and a re-upload skips them.
+      rows.each_slice(BATCH_SIZE) do |batch|
+        Book.transaction do
+          batch.each do |row|
+            if import_row(row)
+              imported += 1
+            else
+              skipped += 1
+            end
+          end
+        end
       end
     end
+    award_badges if imported.positive?
 
     Result.new(imported_count: imported, skipped_count: skipped)
   end
@@ -53,17 +77,39 @@ class GoodreadsImport
 
   attr_reader :user
 
+  # A session lock rather than a row lock, since it has to outlast each batch's transaction.
+  def with_import_lock
+    connection = Book.connection
+    key = [LOCK_KEY, user.id % 2**31]
+    raise AlreadyRunning unless connection.select_value(Book.sanitize_sql_array(["SELECT pg_try_advisory_lock(?, ?)", *key]))
+
+    begin
+      yield
+    ensure
+      connection.select_value(Book.sanitize_sql_array(["SELECT pg_advisory_unlock(?, ?)", *key]))
+    end
+  end
+
+  # Every batch has committed by now, so a badge failure mustn't turn the import into a 500;
+  # the next reading the member saves awards them instead.
+  def award_badges
+    user.award_badges!
+  rescue => error
+    Rails.error.report(error, handled: true)
+  end
+
   # A savepoint per row: a row that fails or raises takes its new catalog Book with it, and
   # the rest of the file still imports instead of stopping at a 500 with half of it saved.
   def import_row(row)
     Book.transaction(requires_new: true) do
       book = find_or_create_book(row)
-      # Default scope: a soft-deleted Reading doesn't count as "already on your shelf".
-      next false if book.nil? || Reading.exists?(user: user, book: book)
+      next false if book.nil? || @shelved_book_ids.include?(book.id)
 
       reading = Reading.new(user: user, book: book)
       apply_row(reading, row)
       reading.save || raise(ActiveRecord::Rollback)
+      @shelved_book_ids << book.id
+      true
     end
   rescue ActiveRecord::ActiveRecordError, RangeError => error # RangeError covers ActiveModel's
     Rails.logger.warn("GoodreadsImport: skipped a row after #{error.class}")
@@ -101,20 +147,18 @@ class GoodreadsImport
     return nil if title.blank? || author.blank?
 
     isbns = [clean_isbn(row["ISBN13"]), clean_isbn(row["ISBN"])].compact
-    # The member's own shelf first: a duplicate catalog row, or another copy holding the ISBN,
-    # would otherwise match a book they haven't shelved and import it a second time.
-    book = find_book(Book.where(id: user.readings.select(:book_id)), title, author, isbns) ||
-      find_book(Book.all, title, author, isbns)
+    # lower() on both sides: Ruby's downcase and Postgres' lower() disagree on e.g. "İ"
+    candidates = Book.where(isbn: isbns)
+      .or(Book.where("lower(title) = lower(?) AND lower(author) = lower(?)", title, author))
+      .order(:id).to_a
+    # A shelved candidate first: a duplicate catalog row, or another copy holding the ISBN,
+    # would otherwise match a book the member hasn't shelved and import it a second time.
+    book = candidates.find { @shelved_book_ids.include?(it.id) } ||
+      candidates.find { isbns.include?(it.isbn) } || candidates.first
     return book if book
 
     book = Book.new(title: title, author: author, isbn: isbns.first, page_count: parse_page_count(row["Number of Pages"]), added_by: user)
     book.save ? book : nil
-  end
-
-  def find_book(scope, title, author, isbns)
-    (scope.where(isbn: isbns).order(:id).first if isbns.any?) ||
-      # lower() on both sides: Ruby's downcase and Postgres' lower() disagree on e.g. "İ"
-      scope.where("lower(title) = lower(?) AND lower(author) = lower(?)", title, author).order(:id).first
   end
 
   # Goodreads wraps ISBNs as ="..."; Excel re-saves can leave "9.78074E+12" or "N/A",
@@ -131,6 +175,7 @@ class GoodreadsImport
 
   def apply_row(reading, row)
     reading.skip_activity_logging = true
+    reading.skip_badge_awarding = true
     reading.status = SHELF_STATUS.fetch(row["Exclusive Shelf"].to_s.strip, "want_to_read")
 
     my_rating = row["My Rating"].to_s.strip.to_i

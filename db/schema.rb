@@ -104,7 +104,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_202040) do
     t.string "subjects", default: [], null: false, array: true
     t.string "title"
     t.datetime "updated_at", null: false
+    t.index "lower((title)::text), lower((author)::text)", name: "index_books_on_lower_title_and_lower_author"
     t.index ["added_by_id"], name: "index_books_on_added_by_id"
+    t.index ["isbn"], name: "index_books_on_isbn"
     t.index ["series_id"], name: "index_books_on_series_id"
   end
 

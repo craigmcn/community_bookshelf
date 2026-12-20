@@ -13,6 +13,13 @@ info:
     same site as the API (same registrable domain, e.g. app.example.org and
     api.example.org), since the cookie is SameSite=Lax and cross-site cookies
     aren't sent. Cookie-authenticated writes must send the X-CSRF-Token header.
+
+    Any operation can also return the responses in `x-common-responses`
+    (400 for a NUL byte anywhere in the request, 429 when rate-limited),
+    which aren't repeated on each one.
+x-common-responses:
+  "400": {$ref: "#/components/responses/NulByte"}
+  "429": {$ref: "#/components/responses/RateLimited"}
 servers:
   - url: /api/v1
 security:
@@ -71,8 +78,8 @@ paths:
             application/json:
               schema: {$ref: "#/components/schemas/ErrorMessage"}
         "403": {$ref: "#/components/responses/CookieOnly"}
-        "415": {description: Content-Type isn't application/json}
-        "429": {description: Too many sign-in attempts}
+        "415": {$ref: "#/components/responses/UnsupportedMediaType"}
+        "429": {$ref: "#/components/responses/RateLimited"}
     delete:
       tags: [Session]
       summary: Sign out, clearing the session cookie
@@ -82,7 +89,11 @@ paths:
       responses:
         "204": {description: Signed out}
         "401": {$ref: "#/components/responses/Unauthorized"}
-        "403": {description: "Invalid CSRF token, or an API token was sent"}
+        "403":
+          description: Invalid CSRF token, or an API token was sent
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ErrorMessage"}
 
   /book_search:
     get:
@@ -158,6 +169,7 @@ paths:
             application/json:
               schema: {$ref: "#/components/schemas/Book"}
         "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
         "422": {$ref: "#/components/responses/ValidationFailed"}
 
   /books/{id}:
@@ -270,6 +282,7 @@ paths:
             application/json:
               schema: {$ref: "#/components/schemas/ReadingWithBook"}
         "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
         "422": {$ref: "#/components/responses/ValidationFailed"}
 
   /readings/bulk:
@@ -307,6 +320,7 @@ paths:
                         reading: {$ref: "#/components/schemas/Reading"}
                         errors: {type: array, items: {type: string}}
         "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
         "422": {$ref: "#/components/responses/ValidationFailed"}
 
   /readings/{id}:
@@ -471,6 +485,7 @@ paths:
                     items: {$ref: "#/components/schemas/Shelf"}
                   pagination: {$ref: "#/components/schemas/Pagination"}
         "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
     post:
       tags: [Shelves]
       summary: Create a shelf
@@ -492,6 +507,7 @@ paths:
             application/json:
               schema: {$ref: "#/components/schemas/ShelfWithBooks"}
         "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
         "422": {$ref: "#/components/responses/ValidationFailed"}
 
   /shelves/{id}:
@@ -510,6 +526,7 @@ paths:
             application/json:
               schema: {$ref: "#/components/schemas/ShelfWithBooks"}
         "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
     patch:
       tags: [Shelves]
@@ -531,6 +548,7 @@ paths:
             application/json:
               schema: {$ref: "#/components/schemas/ShelfWithBooks"}
         "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
         "422": {$ref: "#/components/responses/ValidationFailed"}
     delete:
@@ -541,6 +559,7 @@ paths:
       responses:
         "204": {description: No Content}
         "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
 
   /shelves/{shelf_id}/books:
@@ -570,6 +589,7 @@ paths:
             application/json:
               schema: {$ref: "#/components/schemas/ShelfWithBooks"}
         "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
 
   /shelves/{shelf_id}/books/{id}:
@@ -591,6 +611,7 @@ paths:
       responses:
         "204": {description: No Content}
         "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
 
   /users/{user_id}/follow:
@@ -1226,7 +1247,7 @@ paths:
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
-        "415": {description: Content-Type isn't application/json}
+        "415": {$ref: "#/components/responses/UnsupportedMediaType"}
         "422": {$ref: "#/components/responses/ValidationFailed"}
 
   /admin/readings:
@@ -1313,12 +1334,27 @@ components:
         application/json:
           schema: {$ref: "#/components/schemas/ErrorMessage"}
     Forbidden:
-      description: Authenticated, but not allowed to do this (or, with cookieAuth, an invalid CSRF token)
+      description: Authenticated, but not allowed to do this, the token lacks the required scope, or (with cookieAuth) an invalid CSRF token
       content:
         application/json:
           schema: {$ref: "#/components/schemas/ErrorMessage"}
     NotFound:
       description: Resource doesn't exist
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/ErrorMessage"}
+    NulByte:
+      description: A NUL byte in the path, query, body, Authorization header or remember-token cookie
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/ErrorMessage"}
+    RateLimited:
+      description: Rate limit exceeded (per token or signed-in user, or per IP without one); see the X-RateLimit-* headers
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/ErrorMessage"}
+    UnsupportedMediaType:
+      description: Content-Type isn't application/json
       content:
         application/json:
           schema: {$ref: "#/components/schemas/ErrorMessage"}
@@ -1445,7 +1481,7 @@ components:
       properties:
         id: {type: integer}
         status: {type: string, enum: [want_to_read, reading, finished, dnf]}
-        rating: {type: string, enum: [one, two, three, four, five], nullable: true}
+        rating: {type: string, enum: [one, two, three, four, five, null], nullable: true}
         review: {type: string}
         deleted_at: {type: string, format: date-time, nullable: true}
         updated_at: {type: string, format: date-time}
@@ -1468,13 +1504,13 @@ components:
         book_id: {type: integer}
         user_id: {type: integer}
         status: {type: string, enum: [want_to_read, reading, finished, dnf]}
-        rating: {type: string, enum: [one, two, three, four, five], nullable: true}
+        rating: {type: string, enum: [one, two, three, four, five, null], nullable: true}
         review: {type: string, nullable: true}
         is_review_public: {type: boolean}
         started_on: {type: string, format: date, nullable: true}
         finished_on: {type: string, format: date, nullable: true}
         progress_percent: {type: integer, nullable: true}
-        format: {type: string, enum: [physical, ebook, audiobook], nullable: true}
+        format: {type: string, enum: [physical, ebook, audiobook, null], nullable: true}
         created_at: {type: string, format: date-time}
         updated_at: {type: string, format: date-time}
     ReadingWithBook:
@@ -1496,13 +1532,13 @@ components:
       properties:
         book_id: {type: integer}
         status: {type: string, enum: [want_to_read, reading, finished, dnf]}
-        rating: {type: string, enum: [one, two, three, four, five], nullable: true}
+        rating: {type: string, enum: [one, two, three, four, five, null], nullable: true}
         review: {type: string, nullable: true}
         is_review_public: {type: boolean}
         started_on: {type: string, format: date, nullable: true}
         finished_on: {type: string, format: date, nullable: true}
         progress_percent: {type: integer, nullable: true}
-        format: {type: string, enum: [physical, ebook, audiobook], nullable: true}
+        format: {type: string, enum: [physical, ebook, audiobook, null], nullable: true}
     Shelf:
       type: object
       properties:

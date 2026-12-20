@@ -118,7 +118,8 @@ moving your data in and out:
   new book otherwise, then logged as a reading with the matching status
   (Read/Currently Reading/To Read), rating, review, and date finished. Books
   already on your shelf are skipped, so re-uploading the same export is
-  safe. The upload is capped at 5MB.
+  safe. The upload is capped at 5MB and 3,000 books; split a bigger library
+  into several files and upload each one.
 
 ## Community Readings
 
