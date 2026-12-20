@@ -21,6 +21,7 @@
     "@hotwired/stimulus": "^3.2.2",
     "@hotwired/turbo-rails": "^8.0.23",
     "@popperjs/core": "^2.11.8",
+    "@rails/actiontext": "^8.1.401",
     "autoprefixer": "^10.5.0",
     "bootstrap": "^5.3.8",
     "chart.js": "^4.5.1",
@@ -29,7 +30,8 @@
     "postcss": "^8.5.23",
     "postcss-cli": "^11.0.1",
     "sass": "^1.100.0",
-    "swagger-ui-dist": "^5.32.14"
+    "swagger-ui-dist": "^5.32.14",
+    "trix": "^2.1.21"
   },
   "browserslist": [
     "defaults"

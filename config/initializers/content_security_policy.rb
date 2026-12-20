@@ -11,7 +11,8 @@ Rails.application.configure do
   config.content_security_policy do |policy|
     policy.default_src :self
     policy.font_src :self, :data, "https://ka-p.fontawesome.com"
-    policy.img_src :self, :data, "https://covers.openlibrary.org"
+    # blob: for Trix, which previews an image upload from a local blob URL before it finishes
+    policy.img_src :self, :data, :blob, "https://covers.openlibrary.org"
     policy.object_src :none
     policy.script_src :self, "https://kit.fontawesome.com"
     policy.style_src :self, :unsafe_inline

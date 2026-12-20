@@ -17,6 +17,7 @@ AllCops:
   SuggestExtensions: false
   Exclude:
     - "db/migrate/**/*"
+    - "engines/help/test/dummy/db/**/*"
 
 # db:seed is an interactive console script — puts is the right tool for
 # progress output here, not Rails.logger (which may not print to the console).

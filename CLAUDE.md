@@ -22,6 +22,7 @@ If work in any repo adds or changes a feature, process (CI, security config, obs
 - **External API**: Open Library (book search + cover images via Faraday)
 - **Background jobs / Cache**: solid_queue, solid_cache (DB-backed)
 - **File uploads**: Active Storage, local disk service (`config/storage.yml`) in every environment
+- **Rich text**: Action Text (Trix), used by the help engine's entries; see Help engine below
 - **Mailers**: `ApplicationMailer`/`UserMailer`/`NotificationsMailer` via Action Mailer; `letter_opener` in development, `:test` delivery in test; shared `layouts/mailer.html.erb` carries inline-CSS branding used by every transactional email
 - **Pagination**: Pagy (`~> 43.6`), Bootstrap-styled nav via `@pagy.series_nav(:bootstrap)`
 - **Charts**: Chartkick (view helpers) + Chart.js (JS renderer, bundled via esbuild — `import "chartkick/chart.js"` in `app/javascript/application.js`), `groupdate` gem for month-bucketed trend queries
@@ -60,6 +61,8 @@ yarn build                              # compile JS
 yarn build:css                          # compile Sass
 
 yarn test:e2e                           # Playwright e2e (starts its own server, see below)
+
+(cd engines/help && bin/rails db:test:prepare && bin/rails test)  # help engine tests (own dummy app)
 ```
 
 ## Domain Model
@@ -300,6 +303,12 @@ Changes to JS or CSS require `yarn build` / `yarn build:css` (or keep `bin/dev` 
 - **Cookie auth (#219):** `/api/v1` also accepts the Clearance cookie. `Api::V1::BaseController#authenticate!` uses token auth whenever `request.authorization` is present (an invalid token is a 401, never a cookie fallback); otherwise it uses `request.env[:clearance]`'s user and, on writes, `verify_csrf_token!` checks `X-CSRF-Token` with `valid_authenticity_token?` (called directly, so it's enforced even though test env disables forgery protection). A cookie session gets every scope (`current_scopes`). `Api::V1::SessionsController` (`GET`/`POST`/`DELETE /api/v1/session`) is cookie-only (an `Authorization` header is a 403), and `create` takes JSON only (415 otherwise) so a cross-site form can't do a login CSRF. It renders only after Clearance's `sign_in` returns, because Clearance rotates the CSRF token after the block runs. Rack::Attack's `verified_api_client` applies the same precedence, bucketing cookie requests as `user:<id>` in `api/token`; `set_rate_limit_headers` reports whichever matching throttle is closest to its limit. CORS allows credentials for the `API_CORS_ORIGINS` allow-list, which `ApiCorsConfig.allowed_origins` limits to `https://` origins plus `http://localhost` (a scheme-less, plain-http or `*` entry raises at boot). The CORS test builds `Rack::Cors` with the real `ApiCorsConfig.apply`. The SPA must be deployed same-site. The sign-in throttle reads the email from merged `parameters` (query string over body), matching what the controllers read. A signed-out SPA's `GET /api/v1/session` 401 counts toward `api/ip-unauthenticated` (30/min per IP), so many users behind one NAT share that budget; raise it if that ever bites.
 - No API versioning beyond `v1` exists yet — `Api::V1::BaseController` is the only version; a breaking change would need a new `Api::V2` namespace rather than mutating `v1` in place.
 - `test_helper.rb`'s `auth_headers(user, scopes: ApiToken::SCOPES)` (default: every scope) generates a fresh `ApiToken` per call via `ApiToken.generate!` and returns the `Authorization` header — tests that need to verify scope enforcement pass a narrower `scopes:` list.
+
+### Help engine
+- `engines/help` is a mountable, isolated engine (`Help::`), pulled in as a path gem; `doc/help-engine/plan.md` has the build order (H1 scaffold done, models from H2) and `initial-entries-draft.md` the first content. It isn't mounted yet.
+- It runs on the host's bundle: there's no engine Gemfile or lockfile, `bin/rails` and `test/dummy/config/boot.rb` point `BUNDLE_GEMFILE` at the root Gemfile, and the dummy app requires only Rails and `help` (not `Bundler.require`, which would load Clearance, Bullet and the rest). Its tests run in their own process (`bin/rails db:test:prepare`, then `bin/rails test`, since its `bin/rails` can't chain them), as a separate CI step, against `help_dummy_test`. The Dockerfile copies `engines/` before `bundle install`; `.dockerignore` leaves out engine tests.
+- `config/initializers/help.rb` is the Bookshelf adapter: every signed-in user holds the `member` help role (`User#member?` means "neither moderator nor admin", so it can't be used), plus `moderator`/`admin` from their actual roles; only admins edit (`can_edit`). `Help::Configuration` rejects a non-callable or an unknown search adapter, and never calls `user_roles`/`can_edit` for a signed-out visitor.
+- Action Text: Trix and `@rails/actiontext` are their own esbuild entry, `app/javascript/rich_text.js` (about 300KB), for editor pages to include through `content_for :head`; they're not in `application.js`. `actiontext.css` is likewise its own stylesheet, for pages that show rich text. `app/views/active_storage/blobs/_blob.html.erb` links the original image, because the stock partial asks for a variant (no `image_processing`/libvips here). The CSP's `img_src` allows `blob:` for Trix upload previews.
 
 ## Playwright e2e (cross-app parity)
 

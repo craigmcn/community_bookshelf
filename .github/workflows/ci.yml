@@ -107,6 +107,17 @@ jobs:
           # REDIS_URL: redis://localhost:6379/0
         run: bin/rails db:test:prepare test
 
+      # The engine boots its own dummy app, so its tests can't share the host's process.
+      - name: Run help engine tests
+        working-directory: engines/help
+        env:
+          RAILS_ENV: test
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432
+        # The engine's bin/rails can't chain a db task with `test`, unlike the host's.
+        run: |
+          bin/rails db:test:prepare
+          bin/rails test
+
       # Two processes, like a real re-run: the second db:seed must not change any row counts (#251).
       - name: Seed, then re-seed without changes
         env:

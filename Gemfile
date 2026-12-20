@@ -21,6 +21,9 @@ gem "jbuilder"
 # CSV — removed from Ruby's default gems since 3.4, used for shelf export/import
 gem "csv"
 
+# In-app help pages, built as a mountable engine in engines/help
+gem "help", path: "engines/help"
+
 # Use Active Model has_secure_password [https://guides.rubyonrails.org/active_model_basics.html#securepassword]
 gem "bcrypt", "~> 3.1.7"
 
