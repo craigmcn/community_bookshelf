@@ -42,6 +42,9 @@ class AccountsController < ApplicationController
       # ever rendered.
       redirect_to sign_in_path, notice: "Your account has been deleted."
     end
+  rescue User::SoleAdminError
+    # another admin lost the role between the check above and the locked recheck
+    redirect_to sign_in_path, alert: "You're now the only admin, so your account wasn't deleted. Sign in again to continue."
   end
 
   private

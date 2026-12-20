@@ -467,7 +467,7 @@ member_users.sample(12, random: seeded_rng("audit-log-targets")).each do |target
 
   from_roles = target_user.roles.pluck(:name)
   to_roles = ([member_role.name] + ((audit_rng.rand < 0.3) ? [moderator_role.name] : [])).uniq
-  AuditLog.create!(actor: actor, action: "update_roles", subject: target_user, details: {from: from_roles, to: to_roles})
+  AuditLog.create!(actor: actor, action: "update_roles", subject: target_user, details: {email: target_user.email, from: from_roles, to: to_roles})
 end
 
 soft_deleted_readings.select(&:deleted?).each do |reading|
