@@ -59,6 +59,25 @@ class OpenLibraryServiceTest < ActiveSupport::TestCase
     assert_equal({}, OpenLibraryService.work_detail("/works/OL468431W"))
   end
 
+  # an error status with a JSON-object body was read as the work.
+  test "work_detail returns an empty hash on an error status" do
+    stub_request(:get, "https://openlibrary.org/works/OL468431W.json")
+      .to_return(status: 500, headers: {"Content-Type" => "application/json"}, body: {description: "From an error page"}.to_json)
+
+    assert_equal({}, OpenLibraryService.work_detail("/works/OL468431W"))
+  end
+
+  # a list or null raised TypeError/NoMethodError, so adding the book 500'd.
+  test "work_detail returns an empty hash when the reply isn't a JSON object" do
+    [[1, 2].to_json, "\"text\"", "null"].each do |body|
+      WebMock.reset!
+      stub_request(:get, "https://openlibrary.org/works/OL468431W.json")
+        .to_return(status: 200, headers: {"Content-Type" => "application/json"}, body: body)
+
+      assert_equal({}, OpenLibraryService.work_detail("/works/OL468431W"), body)
+    end
+  end
+
   # Faraday doesn't raise on an error status, so each of these reached JSON.parse or #filter_map.
   test "search returns no results when Open Library fails or answers oddly" do
     [

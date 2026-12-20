@@ -35,7 +35,12 @@ class OpenLibraryService
 
     conn = Faraday.new(url: BASE_URL)
     response = conn.get("#{key}.json")
+    # As in search: an error reply isn't the work, and reading "description" from a list or a
+    # bare value raises, which 500'd adding a book.
+    return {} unless response.success?
+
     data = JSON.parse(response.body)
+    return {} unless data.is_a?(Hash)
 
     description = data["description"]
     description = description["value"] if description.is_a?(Hash)

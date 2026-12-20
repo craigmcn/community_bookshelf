@@ -12,11 +12,14 @@ class Reading < ApplicationRecord
   # unscoped itself, so chaining it can't silently drop a caller's filters; callers add with_deleted.
   scope :for_moderation, -> { where.not(review: [nil, ""]).order(updated_at: :desc, id: :desc) }
 
-  enum :status, {want_to_read: 0, reading: 1, finished: 2, dnf: 3}
-  enum :rating, {one: 1, two: 2, three: 3, four: 4, five: 5}
-  enum :format, {physical: 0, ebook: 1, audiobook: 2}
+  # validate: an unknown value from a form or /api/v1 is a validation error, not an ArgumentError 500
+  enum :status, {want_to_read: 0, reading: 1, finished: 2, dnf: 3}, validate: {allow_nil: true}
+  enum :rating, {one: 1, two: 2, three: 3, four: 4, five: 5}, validate: {allow_nil: true}
+  enum :format, {physical: 0, ebook: 1, audiobook: 2}, validate: {allow_nil: true}
 
   validates :status, presence: true
+  # the column is NOT NULL, so a JSON null would otherwise raise on save
+  validates :is_review_public, inclusion: {in: [true, false]}
   validates :progress_percent, numericality: {only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: 100}, allow_nil: true
   validate :finished_on_not_before_started_on
 

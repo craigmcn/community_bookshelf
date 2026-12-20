@@ -40,6 +40,16 @@ class Api::V1::ReadingsBulkTest < ActionDispatch::IntegrationTest
     assert body["results"][1]["errors"].present?
   end
 
+  test "a row with an unknown status is an error row, not a 500" do
+    post bulk_api_v1_readings_url,
+      params: {readings: [{book_id: books(:one).id, status: "abandoned"}]},
+      headers: auth_headers(users(:member)),
+      as: :json
+
+    assert_response :success
+    assert_equal "error", JSON.parse(response.body)["results"][0]["status"]
+  end
+
   test "rejects a missing or empty readings array" do
     sign_in_headers = auth_headers(users(:member))
 
