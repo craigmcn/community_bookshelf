@@ -69,4 +69,28 @@ class GoodreadsImportsControllerTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to sign_in_path
   end
+
+  test "a malformed CSV is redirected with an alert, not errored" do
+    sign_in_as users(:member)
+    file = Rack::Test::UploadedFile.new(StringIO.new("Title,Author\n\"unclosed,row\n"), "text/csv", original_filename: "bad.csv")
+
+    assert_no_difference "Reading.count" do
+      post goodreads_import_url, params: {file: file}
+    end
+    assert_redirected_to new_goodreads_import_url
+    assert_match "valid CSV", flash[:alert]
+  end
+
+  test "a file that isn't a Goodreads export is redirected with an alert" do
+    sign_in_as users(:member)
+    {fixture_file_upload("avatar.png", "text/csv") => "valid CSV",
+     Rack::Test::UploadedFile.new(StringIO.new(""), "text/csv", original_filename: "empty.csv") => "needs Title and Author columns",
+     Rack::Test::UploadedFile.new(StringIO.new("title;author\nx;y\n"), "text/csv", original_filename: "semi.csv") => "needs Title and Author columns"}.each do |file, alert|
+      assert_no_difference ["Reading.count", "Book.count"] do
+        post goodreads_import_url, params: {file: file}
+      end
+      assert_redirected_to new_goodreads_import_url
+      assert_match alert, flash[:alert]
+    end
+  end
 end
