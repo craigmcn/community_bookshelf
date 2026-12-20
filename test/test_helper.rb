@@ -1,6 +1,7 @@
 ENV["RAILS_ENV"] ||= "test"
 require_relative "../config/environment"
 require "rails/test_help"
+require_relative "support/openapi_contract"
 
 # Runs a change just as the admin role lock is taken, standing in for a concurrent request that
 # committed first. minitest/mock (stub) left Minitest in 6.0.
