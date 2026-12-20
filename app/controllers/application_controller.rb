@@ -14,6 +14,13 @@ class ApplicationController < ActionController::Base
 
   private
 
+  # Clearance stores any GET. Turbo follows the post-sign-in redirect with fetch and silently
+  # drops a non-HTML response such as the CSV export, so the sign-in form seemed to do nothing.
+  # Clearing an older stored page too means the visitor always lands on the usual page.
+  def store_location
+    request.format.html? ? super : clear_return_to
+  end
+
   def user_not_authorized
     flash[:alert] = "You are not authorized to perform this action."
     redirect_back_or_to(root_path)
