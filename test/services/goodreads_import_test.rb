@@ -137,7 +137,7 @@ class GoodreadsImportTest < ActiveSupport::TestCase
     assert_nil Book.find_by!(title: "Dune").page_count
   end
 
-  test "drops a read date Postgres can't store rather than raising" do
+  test "drops an out-of-range read date rather than raising" do
     result = GoodreadsImport.new(users(:member), HEADERS + "Dune,Frank Herbert,,,5,,,2024/9999999999/1,,read\n").call
 
     assert_equal 1, result.imported_count
@@ -191,6 +191,19 @@ class GoodreadsImportTest < ActiveSupport::TestCase
   test "rejects BOM-less UTF-16 instead of stripping its NULs into a matching header" do
     csv = "Title,Author\nDune,Frank Herbert\n".encode("UTF-16LE").b
     assert_raises(GoodreadsImport::UnrecognizedFile) { GoodreadsImport.new(users(:member), csv).call }
+  end
+
+  test "keeps a UTF-8 file with one stray Windows-1252 byte as UTF-8" do
+    csv = (HEADERS + "Café,José,,,,,,,,read\n").b + "Ender\x92s Game,Orson Scott Card,,,,,,,,read\n".b
+    assert_equal [2, 0], GoodreadsImport.new(users(:member), csv).call.to_a
+    assert Book.exists?(title: "Café", author: "José")
+    assert Book.exists?(title: "Ender\uFFFDs Game")
+  end
+
+  test "imports Excel's tab-delimited UTF-16 \"Unicode Text\"" do
+    tsv = "Title\tAuthor\tExclusive Shelf\nCafé, a novel\tJosé\tread\n"
+    assert_equal [1, 0], GoodreadsImport.new(users(:member), "\xFF\xFE".b + tsv.encode("UTF-16LE").b).call.to_a
+    assert Book.exists?(title: "Café, a novel", author: "José")
   end
 
   test "decodes a Windows-1252 file, as Excel saves plain CSV" do

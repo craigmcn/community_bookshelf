@@ -1,8 +1,9 @@
 require "csv"
 
-# Turns a Goodreads "Export Library" CSV into Readings, matching catalog Books by ISBN, then
-# title+author, before creating one. A book already on the shelf (an active Reading) is skipped,
-# so re-uploading is a no-op, while one soft-deleted from it is imported afresh.
+# Turns a Goodreads "Export Library" CSV into Readings, matching Books by ISBN, then title+author,
+# on the member's own shelf first and then the whole catalog, before creating one. A book already
+# on the shelf (an active Reading) is skipped, so re-uploading is a no-op, while one soft-deleted
+# from it is imported afresh.
 class GoodreadsImport
   Result = Struct.new(:imported_count, :skipped_count)
 
@@ -31,7 +32,10 @@ class GoodreadsImport
     imported = 0
     skipped = 0
 
-    rows = CSV.parse(normalize_encoding(@csv_content), headers: true, liberal_parsing: true)
+    content = normalize_encoding(@csv_content)
+    # Excel's "Unicode Text" (the UTF-16 save) is tab-delimited
+    col_sep = (content[/\A[^\n]*/].include?("\t") && !content[/\A[^\n]*/].include?(",")) ? "\t" : ","
+    rows = CSV.parse(content, headers: true, liberal_parsing: true, col_sep: col_sep)
     raise UnrecognizedFile unless (REQUIRED_HEADERS - rows.headers).empty?
 
     rows.each do |row|
@@ -61,13 +65,14 @@ class GoodreadsImport
       apply_row(reading, row)
       reading.save || raise(ActiveRecord::Rollback)
     end
-  rescue ActiveRecord::ActiveRecordError, ActiveModel::RangeError, RangeError => error
+  rescue ActiveRecord::ActiveRecordError, RangeError => error # RangeError covers ActiveModel's
     Rails.logger.warn("GoodreadsImport: skipped a row after #{error.class}")
     false
   end
 
   # Uploads arrive as binary. Excel saves "Unicode Text" as UTF-16 with a BOM and plain CSV as
   # Windows-1252, so decode those rather than scrub them into garbage titles in the shared catalog.
+  # A file that's UTF-8 apart from a stray byte stays UTF-8, or its other accents would be garbled.
   def normalize_encoding(content)
     content = content.b
     text = if content.start_with?("\xFF\xFE".b) || content.start_with?("\xFE\xFF".b)
@@ -76,7 +81,12 @@ class GoodreadsImport
     else
       content = content.byteslice(3..) if content.start_with?("\xEF\xBB\xBF".b)
       utf8 = content.dup.force_encoding(Encoding::UTF_8)
-      utf8.valid_encoding? ? utf8 : content.force_encoding(Encoding::WINDOWS_1252).encode(Encoding::UTF_8, invalid: :replace, undef: :replace)
+      scrubbed = utf8.scrub
+      if utf8.valid_encoding? || scrubbed.match?(/[^\x00-\x7F\uFFFD]/)
+        scrubbed
+      else
+        content.force_encoding(Encoding::WINDOWS_1252).encode(Encoding::UTF_8, invalid: :replace, undef: :replace)
+      end
     end
 
     # NULs in the header mean BOM-less UTF-16; anywhere else Postgres can't store them, and
