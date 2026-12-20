@@ -19,7 +19,7 @@ class Reading < ApplicationRecord
 
   validates :status, presence: true
   # the column is NOT NULL, so a JSON null would otherwise raise on save
-  validates :is_review_public, inclusion: {in: [true, false]}
+  validates :is_review_public, inclusion: {in: [true, false], message: "must be true or false"}
   validates :progress_percent, numericality: {only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: 100}, allow_nil: true
   validate :finished_on_not_before_started_on
 

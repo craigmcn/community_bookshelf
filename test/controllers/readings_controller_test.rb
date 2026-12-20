@@ -340,6 +340,17 @@ class ReadingsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to sign_in_path
   end
 
+  test "a crafted form with an unknown status or format re-renders instead of raising" do
+    sign_in_as users(:member)
+    original = @reading.attributes.slice("status", "format")
+
+    [{status: "abandoned"}, {format: "vinyl"}].each do |attrs|
+      patch reading_url(@reading), params: {reading: attrs}
+      assert_response :unprocessable_content, attrs.inspect
+    end
+    assert_equal original, @reading.reload.attributes.slice("status", "format")
+  end
+
   test "member can update their own reading" do
     sign_in_as users(:member)
     patch reading_url(@reading), params: {reading: {status: :finished, book_id: @reading.book_id}}

@@ -109,5 +109,8 @@ class ReadingTest < ActiveSupport::TestCase
       assert_not candidate.valid?, attr
       assert candidate.errors[attr].any?, attr
     end
+    candidate = reading.dup.tap { it.is_review_public = nil }
+    candidate.validate
+    assert_includes candidate.errors.full_messages, "Is review public must be true or false"
   end
 end
