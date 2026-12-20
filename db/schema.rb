@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_09_01_165300) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_193407) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -94,7 +94,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_01_165300) do
     t.string "subjects", default: [], null: false, array: true
     t.string "title"
     t.datetime "updated_at", null: false
+    t.index "lower((title)::text), lower((author)::text)", name: "index_books_on_lower_title_and_lower_author"
     t.index ["added_by_id"], name: "index_books_on_added_by_id"
+    t.index ["isbn"], name: "index_books_on_isbn"
     t.index ["series_id"], name: "index_books_on_series_id"
   end
 
