@@ -6,7 +6,7 @@ class CreateHandbookTables < ActiveRecord::Migration[8.1]
     create_table :handbook_sections do |t|
       t.string :title, null: false
       t.integer :position, null: false
-      t.json :roles, null: false, default: []
+      t.json :roles, null: false
       t.timestamps
     end
     add_index :handbook_sections, :position
@@ -15,7 +15,7 @@ class CreateHandbookTables < ActiveRecord::Migration[8.1]
       t.references :section, null: false, foreign_key: {to_table: :handbook_sections}, index: false
       t.string :title, null: false
       t.integer :position, null: false
-      t.json :roles, null: false, default: []
+      t.json :roles, null: false
       t.integer :views_count, null: false, default: 0
       t.integer :helpful_count, null: false, default: 0
       t.integer :unhelpful_count, null: false, default: 0

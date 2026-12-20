@@ -13,5 +13,6 @@
   <% end %>
   <%= render "handbook/shared/roles", form: form %>
   <%= form.submit class: "btn btn-primary" %>
-  <%= link_to "Cancel", sections_path(anchor: dom_id(page.section)), class: "btn btn-link" %>
+  <%# An edit can submit a section_id that doesn't exist, leaving page.section nil %>
+  <%= link_to "Cancel", sections_path(anchor: page.persisted? ? dom_id(page) : dom_id(page.section)), class: "btn btn-link" %>
 <% end %>

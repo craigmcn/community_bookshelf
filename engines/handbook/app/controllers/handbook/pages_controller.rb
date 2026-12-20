@@ -9,7 +9,7 @@ module Handbook
     end
 
     def create
-      @page = Section.find(params[:section_id]).pages.build(page_params)
+      @page = Section.find(params[:section_id]).pages.build(params.expect(page: [:title, roles: []]))
       if @page.save
         redirect_to sections_path(anchor: dom_id(@page)), notice: "Page added."
       else
@@ -20,8 +20,9 @@ module Handbook
     def edit
     end
 
+    # section_id moves a page to another section, where it goes last; create takes it from the URL
     def update
-      if @page.update(page_params)
+      if @page.update(params.expect(page: [:title, :section_id, roles: []]))
         redirect_to sections_path(anchor: dom_id(@page)), notice: "Page saved."
       else
         render :edit, status: :unprocessable_content
@@ -38,8 +39,5 @@ module Handbook
     private
 
     def set_page = @page = Page.find(params[:id])
-
-    # section_id moves a page to another section, where it goes last
-    def page_params = params.expect(page: [:title, :section_id, roles: []])
   end
 end

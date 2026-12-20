@@ -4,9 +4,11 @@ module Handbook
   module Positioned
     extend ActiveSupport::Concern
 
+    DIRECTIONS = %w[up down].freeze
+
     included do
       class_attribute :position_scope, instance_writer: false
-      before_validation :append_position, if: -> { position.nil? || position_scope_changed? }
+      before_save :append_position, if: -> { position.nil? || position_scope_changed? }
       scope :ordered, -> { order(:position, :id) }
     end
 
@@ -14,23 +16,23 @@ module Handbook
       def positioned_within(column) = self.position_scope = column
     end
 
-    # Swaps with the neighbour above or below; at either end it does nothing.
+    # Swaps with the neighbour above or below, then renumbers the siblings 1..n, so tied
+    # positions can't make a move skip a record. Returns false at either end.
     def move(direction)
-      up = case direction.to_s
-      when "up" then true
-      when "down" then false
-      else raise ArgumentError, "direction must be up or down, not #{direction.inspect}"
-      end
-      order = up ? :desc : :asc
-      neighbour = siblings.where(up ? "position < ?" : "position > ?", position).reorder(position: order, id: order).first
-      return false unless neighbour
+      raise ArgumentError, "direction must be up or down, not #{direction.inspect}" unless direction.to_s.in?(DIRECTIONS)
 
+      moved = false
       self.class.transaction do
-        mine = position
-        update_columns(position: neighbour.position, updated_at: Time.current)
-        neighbour.update_columns(position: mine, updated_at: Time.current)
+        rows = siblings.lock.ordered.to_a
+        index = rows.index { it.id == id }
+        other = (direction.to_s == "up") ? index - 1 : index + 1
+        if other.between?(0, rows.size - 1)
+          rows[index], rows[other] = rows[other], rows[index]
+          renumber(rows)
+          moved = true
+        end
       end
-      true
+      moved
     end
 
     private
@@ -41,6 +43,22 @@ module Handbook
 
     def append_position
       self.position = (siblings.where.not(id: id).maximum(:position) || 0) + 1
+    end
+
+    # update_columns skips callbacks and touch, so the parent is touched by hand for caches keyed on it.
+    def renumber(rows)
+      now = Time.current
+      rows.each.with_index(1) do |row, number|
+        row.update_columns(position: number, updated_at: now) unless row.position == number
+        self.position = number if row.id == id
+      end
+      position_parent&.touch
+    end
+
+    def position_parent
+      return unless position_scope
+      association = self.class.reflect_on_all_associations(:belongs_to).find { it.foreign_key.to_s == position_scope.to_s }
+      association && public_send(association.name)
     end
   end
 end

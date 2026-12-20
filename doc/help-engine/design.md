@@ -18,8 +18,8 @@ Six tables, all prefixed `handbook_`, using only column types that behave the sa
 
 | Table | Columns | Indexes and notes |
 | --- | --- | --- |
-| handbook\_sections | title, position (int), roles (json, default \[\]), timestamps | index on position |
-| handbook\_pages | section\_id (fk), title, position, roles (json, default \[\]), views\_count (int, default 0), helpful\_count (int, default 0), unhelpful\_count (int, default 0), timestamps | index on section\_id + position |
+| handbook\_sections | title, position (int), roles (json, not null; the model defaults it to \[\], since MySQL can't default a JSON column), timestamps | index on position |
+| handbook\_pages | section\_id (fk), title, position, roles (json, not null, defaulted in the model), views\_count (int, default 0), helpful\_count (int, default 0), unhelpful\_count (int, default 0), timestamps | index on section\_id + position |
 | handbook\_entries | page\_id (fk), title, position, search\_text (text), timestamps | index on page\_id + position; body via `has_rich_text :body`; search\_text is plain text taken from the body, refreshed by a callback |
 | handbook\_contexts | page\_id (fk), pattern (string), controller\_path (string), action\_name (string), timestamps | unique on page\_id + pattern; index on controller\_path + action\_name; one row per app page and help page pair gives the many-to-many |
 | handbook\_votes | page\_id (fk), voter\_id (nullable), voter\_token (nullable string), helpful (boolean), timestamps | unique on page\_id + voter\_id and on page\_id + voter\_token, so a changed vote replaces the old one |
@@ -27,7 +27,7 @@ Six tables, all prefixed `handbook_`, using only column types that behave the sa
 
 Decisions worth remembering:
 
-- **Slugs.** `to_param` returns `"#{id}-#{title.parameterize}"`. `find` casts to the leading integer, so links stay stable when titles change. Entry anchors use the same pattern.
+- **Slugs.** `to_param` returns `"#{id}-#{title.parameterize}"`. `find` casts to the leading integer, so links stay stable when titles change. Entry anchors are id-only (`entry-12`): a browser matches a `#fragment` exactly, so a title in it would break links on rename.
 - **Roles.** An empty array means public. JSON is portable across both databases, but containment queries are not (`JSON_CONTAINS` on MySQL, `@>` on Postgres). Help sets are small, so resolve the user’s accessible page ids in Ruby and query with `where(id: ids)`. That keeps authorization out of SQL.
 - **Contexts.** `pattern` holds the normalized path with placeholders (`/projects/:id/edit`). `controller_path` and `action_name` come from `recognize_path` when the admin pastes a URL, so matching survives route constraints.
 - **Counters.** Cached counts on the page avoid aggregate queries on the main page; `handbook_votes` stays the source of truth.
@@ -37,7 +37,7 @@ Decisions worth remembering:
 Entries declare `has_rich_text :body`, so the host app must have Action Text and Active Storage installed (`bin/rails action_text:install`). The engine’s gemspec depends on both, its install notes say so, and it ships no migrations for their tables. Rows are stored with `record_type` `Handbook::Entry`, and the Trix editor handles formatting and image uploads.
 
 - Search text: a callback copies `body.to_plain_text` into `handbook_entries.search_text`, so both databases index the same plain text.
-- Rendering: `entry.body` renders through Action Text; the entry title is the anchored heading (`id-title` slug).
+- Rendering: `entry.body` renders through Action Text; the entry title is the anchored heading (`entry-<id>`).
 - Uploads: Trix sends images to Active Storage by direct upload, using whatever storage service the host app configures.
 - Dummy app: the engine’s test app needs both installed, or the specs cannot cover entries.
 

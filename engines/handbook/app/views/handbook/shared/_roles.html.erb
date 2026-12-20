@@ -1,8 +1,9 @@
-<%# Unticking every role makes the record public; the hidden blank keeps that submittable. %>
+<%# Unticking every role makes the record public; the hidden blank keeps that submittable.
+    Stored roles no longer configured still get a box, so saving the form can't drop them. %>
 <fieldset class="mb-3">
   <legend class="form-label fs-6">Visible to</legend>
   <p class="form-text mt-0">Leave every box empty to show it to everyone, including signed-out visitors.</p>
-  <%= form.collection_check_boxes :roles, Handbook.config.available_roles, :itself, :humanize do |box| %>
+  <%= form.collection_check_boxes :roles, Handbook.config.available_roles | Array(form.object.roles), :itself, :humanize do |box| %>
     <div class="form-check form-check-inline">
       <%= box.check_box class: "form-check-input" %>
       <%= box.label class: "form-check-label" %>

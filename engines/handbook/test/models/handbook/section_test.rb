@@ -36,6 +36,26 @@ class Handbook::SectionTest < ActiveSupport::TestCase
     assert_includes section.errors[:roles], "must be a list of role names"
   end
 
+  test "an unknown role is an error, so a typo can't hide a section from everyone" do
+    section = Handbook::Section.new(title: "Admin", roles: %w[admim])
+
+    assert_not section.valid?
+    assert_includes section.errors[:roles], "includes unknown roles: admim"
+  end
+
+  test "any role name is allowed when no roles are configured" do
+    saved = Handbook.config
+    Handbook.config = saved.dup.tap { it.available_roles = [] }
+
+    assert Handbook::Section.new(title: "Admin", roles: %w[staff]).valid?
+  ensure
+    Handbook.config = saved
+  end
+
+  test "a new section with no roles given is public" do
+    assert Handbook::Section.new.public?
+  end
+
   test "to_param is the id and a slug of the title" do
     section = handbook_sections(:getting_started)
 

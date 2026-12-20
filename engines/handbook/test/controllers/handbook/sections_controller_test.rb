@@ -47,6 +47,15 @@ class Handbook::SectionsControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[type=checkbox][value=member]:not([checked])"
   end
 
+  test "the edit form keeps a stored role that's no longer configured, so saving can't drop it" do
+    section = handbook_sections(:moderating)
+    section.update_columns(roles: %w[staff])
+
+    get handbook.edit_section_path(section), headers: EDITOR
+
+    assert_select "input[type=checkbox][value=staff][checked]"
+  end
+
   test "an editor deletes a section and its pages" do
     assert_difference "Handbook::Page.count", -3 do
       delete handbook.section_path(handbook_sections(:getting_started)), headers: EDITOR
@@ -58,6 +67,12 @@ class Handbook::SectionsControllerTest < ActionDispatch::IntegrationTest
     patch handbook.move_section_path(handbook_sections(:moderating)), params: {direction: "up"}, headers: EDITOR
 
     assert_equal [handbook_sections(:moderating), handbook_sections(:getting_started)], Handbook::Section.ordered.to_a
+  end
+
+  test "a move in an unknown direction is a bad request" do
+    patch handbook.move_section_path(handbook_sections(:moderating)), params: {direction: "sideways"}, headers: EDITOR
+
+    assert_response :bad_request
   end
 
   test "a move with no direction is a bad request" do

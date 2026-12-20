@@ -13,10 +13,10 @@ module Handbook
       private
 
       def move_record(record, anchor:)
+        return head :bad_request unless params[:direction].in?(Positioned::DIRECTIONS)
+
         record.move(params[:direction])
         redirect_to sections_path(anchor: anchor)
-      rescue ArgumentError
-        head :bad_request
       end
     end
   end

@@ -10,7 +10,8 @@
 <body>
   <main class="container py-4">
     <% flash.each do |type, message| %>
-      <div class="alert <%= type.to_s == "notice" ? "alert-success" : "alert-danger" %>" role="status"><%= message %></div>
+      <% notice = type.to_s == "notice" %>
+      <div class="alert <%= notice ? "alert-success" : "alert-danger" %>" role="<%= notice ? "status" : "alert" %>"><%= message %></div>
     <% end %>
     <%= yield %>
   </main>

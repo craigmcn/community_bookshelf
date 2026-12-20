@@ -21,6 +21,24 @@ class Handbook::PositionedTest < ActiveSupport::TestCase
     assert_not third.reload.move("down")
   end
 
+  test "move renumbers tied positions, so it never skips a record" do
+    handbook_sections(:getting_started).pages.update_all(position: 1)
+    first, second, third = handbook_sections(:getting_started).pages.reload.to_a
+
+    assert third.move(:up)
+    assert_equal [first, third, second], handbook_sections(:getting_started).pages.reload.to_a
+    assert_equal [1, 2, 3], handbook_sections(:getting_started).pages.pluck(:position)
+  end
+
+  test "move touches the parent, since update_columns skips touch" do
+    section = handbook_sections(:getting_started)
+    section.update_columns(updated_at: 1.day.ago)
+
+    handbook_pages(:passwords).move(:up)
+
+    assert_in_delta Time.current, section.reload.updated_at, 5.seconds
+  end
+
   test "move only looks within the same parent" do
     page = handbook_pages(:editing_books)
 

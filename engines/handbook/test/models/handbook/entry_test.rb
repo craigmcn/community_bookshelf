@@ -8,10 +8,17 @@ class Handbook::EntryTest < ActiveSupport::TestCase
     assert_equal "Choose Forgot password?", entry.body.to_plain_text
   end
 
-  test "the anchor matches to_param, so links to an entry survive a renamed title" do
+  test "an entry without a body saves no rich-text row" do
+    assert_no_difference "ActionText::RichText.count" do
+      entry = handbook_pages(:passwords).entries.create!(title: "Empty")
+      assert_equal "", entry.search_text
+    end
+  end
+
+  test "the anchor is id-only, so links to an entry survive a renamed title" do
     entry = handbook_entries(:sign_in)
 
-    assert_equal "#{entry.id}-how-to-sign-in-and-out", entry.anchor
+    assert_equal "entry-#{entry.id}", entry.anchor
   end
 
   test "needs a title" do

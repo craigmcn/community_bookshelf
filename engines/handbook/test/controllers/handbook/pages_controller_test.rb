@@ -28,6 +28,21 @@ class Handbook::PagesControllerTest < ActionDispatch::IntegrationTest
     assert_equal [handbook_sections(:moderating), 2], [page.reload.section, page.position]
   end
 
+  test "a new page can't name another section in its params" do
+    post handbook.section_pages_path(handbook_sections(:getting_started)),
+      params: {page: {title: "Lists", section_id: handbook_sections(:moderating).id}}, headers: EDITOR
+
+    assert_equal handbook_sections(:getting_started), Handbook::Page.find_by!(title: "Lists").section
+  end
+
+  test "a move to a section that doesn't exist shows the form again" do
+    page = handbook_pages(:passwords)
+    patch handbook.page_path(page), params: {page: {title: page.title, section_id: 0}}, headers: EDITOR
+
+    assert_response :unprocessable_content
+    assert_select "a[href='#{handbook.sections_path(anchor: "page_#{page.id}")}']", "Cancel"
+  end
+
   test "a page without a title is shown again with the error" do
     patch handbook.page_path(handbook_pages(:passwords)), params: {page: {title: " "}}, headers: EDITOR
 

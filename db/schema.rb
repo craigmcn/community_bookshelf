@@ -211,7 +211,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_233058) do
     t.bigint "section_id", null: false
     t.string "title", null: false
     t.integer "position", null: false
-    t.json "roles", default: [], null: false
+    t.json "roles", null: false
     t.integer "views_count", default: 0, null: false
     t.integer "helpful_count", default: 0, null: false
     t.integer "unhelpful_count", default: 0, null: false
@@ -223,7 +223,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_233058) do
   create_table "handbook_sections", force: :cascade do |t|
     t.string "title", null: false
     t.integer "position", null: false
-    t.json "roles", default: [], null: false
+    t.json "roles", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["position"], name: "index_handbook_sections_on_position"
