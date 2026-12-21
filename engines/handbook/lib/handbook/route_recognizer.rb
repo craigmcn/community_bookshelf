@@ -8,6 +8,8 @@ module Handbook
 
     # Framework endpoints (blobs, health checks) aren't pages anyone reads help for
     SKIPPED_CONTROLLERS = %r{\A(rails|active_storage|action_mailbox|action_text)/}
+    # Longer than any real app URL, and the lookup that calls this is public
+    MAX_LENGTH = 2048
 
     module_function
 
@@ -34,15 +36,22 @@ module Handbook
     # The path alone: no host, query or fragment, and no trailing slash
     def normalize(input)
       text = input.to_s.strip
-      return if text.empty?
+      return if text.empty? || text.length > MAX_LENGTH
 
+      text = encode(text)
       path = text.start_with?("/") ? text.sub(/[?#].*\z/m, "") : URI.parse(text).path
       return unless path&.start_with?("/")
 
       path = path.squeeze("/")
-      (path.length > 1) ? path.delete_suffix("/") : path
+      path = (path.length > 1) ? path.delete_suffix("/") : path
+      URI::RFC2396_PARSER.parse(path) && path # routing parses it the same way, so a stray % fails here
     rescue URI::InvalidURIError
       nil
+    end
+
+    # A path typed or pasted as text (/books/é, a space) percent-encoded, as a browser sends it
+    def encode(text)
+      text.b.gsub(/[^\x21-\x7e]/n) { format("%%%02X", it.ord) }.force_encoding(Encoding::UTF_8)
     end
 
     # Optional groups such as (.:format) never appear in a URL someone pastes

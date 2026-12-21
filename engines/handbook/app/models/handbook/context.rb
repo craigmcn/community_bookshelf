@@ -10,10 +10,13 @@ module Handbook
     validates :pattern, presence: true, length: {maximum: 255}, uniqueness: {scope: :page_id}
     validates :pattern, format: {with: %r{\A/[^?#\s]*\z}, message: "must be a path, such as /books/:id"}, allow_blank: true
 
+    # A failed create or update re-renders its form, which is when its help is most wanted
+    RERENDERED_ACTIONS = {"create" => "new", "update" => "edit"}.freeze
+
     def self.for_route(controller_path, action_name)
       return none if controller_path.blank?
 
-      where(controller_path: controller_path, action_name: action_name)
+      where(controller_path: controller_path, action_name: [action_name, RERENDERED_ACTIONS[action_name]].compact)
     end
 
     # :id matches one segment and *path the rest, so the pattern works for any host's URLs
@@ -25,7 +28,8 @@ module Handbook
     private
 
     def regexp
-      @regexp ||= begin
+      @regexps ||= {}
+      @regexps[pattern] ||= begin
         parts = pattern.split("/", -1).map do |segment|
           case segment
           when /\A:/ then "[^/]+"

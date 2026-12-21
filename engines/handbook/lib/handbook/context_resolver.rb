@@ -10,17 +10,18 @@ module Handbook
     # them (a JSON lookup) the path is recognized here if the host's routes know it.
     def pages(path:, controller_path: nil, action_name: nil)
       path = RouteRecognizer.normalize(path)
-      return Page.none unless path
+      return [] unless path
 
       if controller_path.nil? && (route = RouteRecognizer.call(path))
         controller_path, action_name = route.controller_path, route.action_name
       end
       page_ids = Context.for_route(controller_path, action_name).pluck(:page_id) | best_pattern_matches(path).map(&:page_id)
-      return Page.none if page_ids.empty?
+      return [] if page_ids.empty?
 
-      readable = @editor ? Page.all : Page.visible_to(@roles)
-      readable.where(id: page_ids).joins(:section)
-        .order("handbook_sections.position", "handbook_sections.id", "handbook_pages.position", "handbook_pages.id")
+      # Only the matched pages are loaded and role-checked, since this runs on every request
+      candidates = Page.where(id: page_ids).includes(:section).to_a
+      candidates = candidates.select { it.visible_to?(@roles) } unless @editor
+      candidates.sort_by { [it.section.position, it.section.id, it.position, it.id] }
     end
 
     private

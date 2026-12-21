@@ -25,4 +25,12 @@ class Handbook::RouteRecognizerTest < ActiveSupport::TestCase
     assert_nil recognize("not a url at all")
     assert_nil recognize("")
   end
+
+  test "text a browser would percent-encode is encoded, and what can't be a path is nothing" do
+    assert_equal "/books/:id", recognize("/books/é").pattern
+    assert_equal "/books/%C3%A9", Handbook::RouteRecognizer.normalize("/books/é")
+    assert_equal "/books/12%20a", Handbook::RouteRecognizer.normalize("/books/12 a")
+    assert_nil recognize("/books/%")
+    assert_nil recognize("/books/#{"a" * Handbook::RouteRecognizer::MAX_LENGTH}")
+  end
 end

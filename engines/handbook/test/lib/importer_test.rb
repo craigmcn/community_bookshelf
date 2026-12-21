@@ -204,6 +204,9 @@ class Handbook::ImporterTest < ActiveSupport::TestCase
 
       write(dir, "01.yml", page_with_contexts("/books"))
       assert_match(/contexts must be a list/, assert_raises(Handbook::Importer::InvalidFile) { import(dir) }.message)
+
+      write(dir, "01.yml", page_with_contexts(nil))
+      assert_nothing_raised { import(dir) }
     end
   end
 

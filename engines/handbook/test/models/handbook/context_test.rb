@@ -27,4 +27,11 @@ class Handbook::ContextTest < ActiveSupport::TestCase
   test "literal segments make a pattern more specific" do
     assert_operator Handbook::Context.new(pattern: "/books/new").specificity, :>, Handbook::Context.new(pattern: "/books/:id").specificity
   end
+
+  test "a failed create or update keeps the help of the form it re-renders" do
+    context = handbook_pages(:signing_in).contexts.create!(pattern: "/books/new", controller_path: "books", action_name: "new")
+
+    assert_includes Handbook::Context.for_route("books", "create"), context
+    assert_empty Handbook::Context.for_route("books", "update")
+  end
 end

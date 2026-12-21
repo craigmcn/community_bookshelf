@@ -63,7 +63,12 @@ A context ties a help page to an app page. Editors paste the app page's URL into
 form; the engine recognizes it against your routes and stores the pattern (`/books/:id`) with its
 controller and action. A context matches by controller and action, so `/books/:id` never claims
 `/books/new`. A pattern no route recognizes (a page served by another app) matches by pattern, the
-one with the most literal segments winning. Query strings and fragments are ignored.
+one with the most literal segments winning. Query strings and fragments are ignored, and a form
+re-rendered by a failed `create` or `update` keeps the help of its `new` or `edit` page.
+
+A catch-all route (`get "*path", to: "spa#index"`) recognizes every path, so every context would
+store that one action and show on every page. The engine can't skip such a route yet, so a host
+with one needs that option added first.
 
 Put the help link in your navbar by adding the helper to your controllers and calling it:
 

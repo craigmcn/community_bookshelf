@@ -66,4 +66,15 @@ class Handbook::ContextsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#contexts code", "/books/:id"
     assert_select "#contexts input[name='context[url]']"
   end
+
+  test "a lookup or paste of text that isn't a clean URL is answered, not an error" do
+    ["/books/12 a", "/books/é", "/books/%"].each do |url|
+      get handbook.context_lookup_path(url: url, format: :json)
+      assert_response :success, url
+    end
+    assert_empty response.parsed_body["pages"]
+
+    post handbook.page_contexts_path(handbook_pages(:signing_in)), params: {context: {url: "/books/%"}}, headers: EDITOR
+    assert_equal "That isn't a page in this app.", flash[:alert]
+  end
 end

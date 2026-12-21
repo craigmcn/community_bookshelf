@@ -56,7 +56,7 @@ module Handbook
       return unless page
 
       Array(data["entries"]).each { import_entry(file, page, key, it) }
-      import_contexts(file, page, key, data.fetch("contexts", []))
+      import_contexts(file, page, key, data["contexts"] || [])
     end
 
     # Each path's controller and action come from the host's routes; a host without HTML
