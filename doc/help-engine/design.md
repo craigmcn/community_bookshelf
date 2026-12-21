@@ -14,7 +14,7 @@ The abandoned-gem pattern is the real risk: a public gem means Rails and Ruby ve
 
 ## Schema
 
-Six tables, all prefixed `handbook_`, using only column types that behave the same on MySQL and Postgres. Entry bodies use Action Text from the host app, so they live in the host’s `action_text_rich_texts` table and images go through Active Storage.
+Seven tables, all prefixed `handbook_`, using only column types that behave the same on MySQL and Postgres. Entry bodies use Action Text from the host app, so they live in the host’s `action_text_rich_texts` table and images go through Active Storage.
 
 | Table | Columns | Indexes and notes |
 | --- | --- | --- |
@@ -23,6 +23,7 @@ Six tables, all prefixed `handbook_`, using only column types that behave the sa
 | handbook\_entries | page\_id (fk), title, position, search\_text (text), timestamps | index on page\_id + position; body via `has_rich_text :body`; search\_text is plain text taken from the body, refreshed by a callback |
 | handbook\_contexts | page\_id (fk), pattern (string), controller\_path (string), action\_name (string), timestamps | unique on page\_id + pattern; index on controller\_path + action\_name; one row per app page and help page pair gives the many-to-many |
 | handbook\_votes | page\_id (fk), voter\_id (nullable), voter\_token (nullable string), helpful (boolean), timestamps | unique on page\_id + voter\_id and on page\_id + voter\_token, so a changed vote replaces the old one |
+| handbook\_imports | key (string), record\_type, record\_id, timestamps | unique on key; one row per record `handbook:import` created or adopted, kept after the record is deleted so the import doesn't recreate it |
 | handbook\_entry\_versions (later) | entry\_id (fk), title, body\_html, editor\_id, created\_at | nice-to-have; no other table depends on it |
 
 Decisions worth remembering:
@@ -114,7 +115,7 @@ A helper in the host layout, `help_link_for_current_page`, calls the context res
 Two behaviours follow from how the apps use help:
 
 - Contexts match on the request path only. Query strings (page filters) are dropped before matching, so `/projects?status=open` and `/projects` resolve to the same help page.
-- Help works signed out. The engine’s controllers never require authentication; `current_user` may be `nil`, and `user_roles` then returns an empty list, which matches only pages with empty `roles`. Pages such as how to log in or recover a password are simply left public. Anonymous votes use a signed cookie token and anonymous views are deduplicated by session.
+- Help works signed out. The engine’s controllers never require authentication (a missing or hidden page is a 404 that suggests signing in, when the host sets `sign_in_path`); `current_user` may be `nil`, and `user_roles` then returns an empty list, which matches only pages with empty `roles`. Pages such as how to log in or recover a password are simply left public. Anonymous votes use a signed cookie token and anonymous views are deduplicated by session.
 
 Roles sit behind a small adapter (`user_roles` and `can_edit`). The Bookshelf apps share one role shape, so one adapter covers them all, and an external gem would let each host app supply its own.
 

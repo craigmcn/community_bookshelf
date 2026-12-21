@@ -9,6 +9,9 @@ module Handbook
 
     attr_reader :current_user, :user_roles, :can_edit, :count_views, :search, :available_roles, :layout
 
+    # Optional: where a signed-out visitor who hits a missing or hidden page is told to sign in
+    attr_accessor :sign_in_path
+
     def initialize
       # No default: the engine's controllers don't inherit the host's, so a guess like
       # controller.current_user would either raise or quietly treat everyone as signed out.

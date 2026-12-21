@@ -18,6 +18,7 @@ class Handbook::ImporterTest < ActiveSupport::TestCase
     assert_includes entry.body.to_s, "<li>Two</li>"
     assert_equal "Choose Sign In, then enter your email.\n\n• One\n• Two", entry.search_text
     assert_equal({created: 7}, importer.counts.to_h.transform_keys(&:to_sym))
+    assert_includes importer.labels(:created), "Basics > For moderators > Moderating"
   end
 
   test "running it again changes nothing" do
@@ -52,6 +53,52 @@ class Handbook::ImporterTest < ActiveSupport::TestCase
       end
       assert_equal "Lists", handbook_sections(:getting_started).pages.reload.last.title
     end
+  end
+
+  test "help deleted in the app isn't recreated, nor are its pages and entries" do
+    import
+    Handbook::Section.find_by!(title: "Basics").destroy!
+    Handbook::Page.find_by!(title: "Lists").destroy!
+
+    importer = nil
+    assert_no_difference ["Handbook::Section.count", "Handbook::Page.count", "Handbook::Entry.count"] do
+      importer = import
+    end
+    assert_equal ["Basics", "More > Lists"], importer.labels(:deleted)
+  end
+
+  test "help renamed in the app still matches its file entry, so it isn't duplicated" do
+    import
+    Handbook::Page.find_by!(title: "Signing in").update!(title: "Signing in and out")
+
+    importer = nil
+    assert_no_difference "Handbook::Page.count" do
+      importer = import
+    end
+    assert_equal ["Basics > Signing in"], importer.differences
+    assert_equal 1, import(overwrite: true).counts[:updated]
+    assert Handbook::Page.exists?(title: "Signing in")
+  end
+
+  test "an explicit key keeps the match when the file renames a record" do
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "01.yml")
+      File.write(path, {"key" => "start", "title" => "Start here"}.to_yaml)
+      import(dir)
+      File.write(path, {"key" => "start", "title" => "Getting going"}.to_yaml)
+
+      assert_no_difference "Handbook::Section.count" do
+        assert_equal 1, import(dir, overwrite: true).counts[:updated]
+      end
+      assert Handbook::Section.exists?(title: "Getting going")
+    end
+  end
+
+  test "records each import's key from the file's titles, so the next import finds the same records" do
+    import
+    assert_equal "basics/signing-in/how-to-sign-in", Handbook::Import.find_by!(record: Handbook::Entry.find_by!(title: "How to sign in")).key
+
+    assert_includes import.labels(:unchanged), "Basics > Signing in > How to sign in"
   end
 
   test "a bad file names itself and imports nothing" do

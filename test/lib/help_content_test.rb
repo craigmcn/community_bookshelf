@@ -10,7 +10,7 @@ class HelpContentTest < ActiveSupport::TestCase
     assert_equal [23, 0], [Handbook::Page.count, importer.counts[:differs]]
 
     again = Handbook::Importer.new(Rails.root.join("db/help")).call
-    assert_equal [0, 0], again.counts.values_at(:created, :updated)
+    assert_equal [0, 0, 0], again.counts.values_at(:created, :updated, :differs)
   end
 
   test "pages restricted to staff sit in staff-only sections" do

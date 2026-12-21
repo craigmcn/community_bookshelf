@@ -1,0 +1,8 @@
+<% content_for :title, "Help page not found" %>
+
+<h1 class="mb-3">Help page not found</h1>
+<p>This help page doesn't exist, or you can't see it.</p>
+<% if help_user.nil? && Handbook.config.sign_in_path %>
+  <p>Some help is only for signed-in members. <%= link_to "Sign in", Handbook.config.sign_in_path %>, then come back to this page.</p>
+<% end %>
+<p><%= link_to "Browse help", root_path %></p>

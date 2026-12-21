@@ -30,7 +30,8 @@ end
 mount Handbook::Engine => "/help"
 ```
 
-`user_roles` and `can_edit` are only called for a signed-in user; a signed-out visitor holds
+Set `c.sign_in_path` (e.g. `"/sign_in"`) to tell a signed-out visitor who hits a missing or hidden
+page that some help needs signing in. `user_roles` and `can_edit` are only called for a signed-in user; a signed-out visitor holds
 no roles and sees only public pages. `count_views` (optional) decides whether a page view
 counts, and by default skips editors and bots.
 
@@ -58,11 +59,32 @@ and `?edit=1` adds edit links.
 
 ## Importing content
 
-Keep help in `db/help/*.yml`, one file per section, and load it with `bin/rails handbook:import`
-(`DIR=` for another directory). The file format is documented in `Handbook::Importer`; bodies use
-the Markdown subset in `Handbook::Markdown`. Records match by title within their parent: missing
-ones are created and nothing is deleted. A record that differs from the file is reported and left
-alone, since it may have been edited in the app, unless you pass `OVERWRITE=1`.
+Keep help in `db/help/*.yml`, one file per section (read in file-name order), and load it with
+`bin/rails handbook:import` (`DIR=` for another directory). Run it on every deploy: it only ever
+adds what's new.
+
+```yaml
+title: Getting started
+roles: []                  # optional; empty means everyone
+pages:
+  - title: Signing in
+    roles: [member]        # optional; a page is also limited by its section's roles
+    entries:
+      - title: How to sign in
+        body: |            # the Markdown subset in Handbook::Markdown
+          Choose **Sign In**, then enter your email address.
+```
+
+Each record's key is its path of parameterized titles (`getting-started/signing-in/how-to-sign-in`),
+or a `key:` you give it. Give one before renaming a record in the file, or the new title reads as a
+new record. `handbook_imports` remembers every key imported, so:
+
+- a record whose key is new is created (or adopted, if its parent already has one with that title);
+- a record edited in the app, renamed included, is reported and left alone, unless `OVERWRITE=1`;
+- a record deleted in the app stays deleted. To bring one back, delete its `Handbook::Import` row
+  and import again.
+
+Nothing in the app is deleted by an import.
 
 ## Testing
 

@@ -26,6 +26,18 @@ class Handbook::MarkdownTest < ActiveSupport::TestCase
     assert_raises(Handbook::Markdown::Unsupported) { html("[x](javascript:alert(1))") }
   end
 
+  test "extra blank lines don't make empty blocks" do
+    assert_equal "<p>a</p>\n<p>b</p>", html("a\n\n\n\nb")
+  end
+
+  test "a link's URL is kept as written, and its label can be bold" do
+    assert_equal %(<p><a href="/a*b*c">see <strong>this</strong></a></p>), html("[see **this**](/a*b*c)")
+  end
+
+  test "protocol-relative URLs are refused, since they leave the site" do
+    assert_raises(Handbook::Markdown::Unsupported) { html("[x](//evil.example)") }
+  end
+
   test "anything outside the subset raises rather than importing as stray symbols" do
     ["# Heading", "> quote", "| a | b |", "```\ncode\n```", "<div>raw</div>", "Intro\n- item"].each do |text|
       assert_raises(Handbook::Markdown::Unsupported, text) { html(text) }

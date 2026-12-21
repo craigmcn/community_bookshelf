@@ -1,33 +1,22 @@
 require "yaml"
 
 module Handbook
-  # Loads help content from YAML, one file per section, read in file-name order:
-  #
-  #   title: Getting started
-  #   roles: []            # optional; empty means everyone
-  #   pages:
-  #     - title: Signing in
-  #       entries:
-  #         - title: How to sign in
-  #           body: Choose **Sign In**.   # Markdown, see Handbook::Markdown
-  #
-  # Records match by title within their parent. Missing ones are created, in file order;
-  # nothing is deleted. One that differs (roles or body) is left alone and reported, since
-  # it may have been edited in the app, unless overwrite is set.
+  # Loads help from YAML, one file per section (format in the README). Imports run on every
+  # deploy, so a record is matched by its key, and one edited or deleted in the app stays that way.
   class Importer
     class InvalidFile < StandardError; end
 
-    SECTION_KEYS = %w[title roles pages].freeze
-    PAGE_KEYS = %w[title roles entries].freeze
-    ENTRY_KEYS = %w[title body].freeze
+    SECTION_KEYS = %w[key title roles pages].freeze
+    PAGE_KEYS = %w[key title roles entries].freeze
+    ENTRY_KEYS = %w[key title body].freeze
 
-    attr_reader :counts, :differences
+    attr_reader :counts, :log
 
     def initialize(dir, overwrite: false)
       @dir = dir.to_s
       @overwrite = overwrite
       @counts = Hash.new(0)
-      @differences = []
+      @log = []
     end
 
     def call
@@ -40,54 +29,97 @@ module Handbook
       self
     end
 
+    # Labels of the records with a given outcome (:created, :updated, :differs, :deleted)
+    def labels(outcome) = @log.filter_map { |kind, label| label if kind == outcome }
+
+    def differences = labels(:differs)
+
     private
 
     def import_section(file, data)
       data = fields(file, data, SECTION_KEYS, "section")
-      section = Section.find_or_initialize_by(title: data["title"])
-      apply(section, {roles: Array(data["roles"])}, data["title"])
-      Array(data["pages"]).each { import_page(file, section, it) }
+      key = key_for(nil, data)
+      section = sync(key, data["title"], {title: data["title"], roles: Array(data["roles"])}) do
+        Section.find_by(title: data["title"]) || Section.new
+      end
+      Array(data["pages"]).each { import_page(file, section, key, it) } if section
     end
 
-    def import_page(file, section, data)
+    def import_page(file, section, section_key, data)
       data = fields(file, data, PAGE_KEYS, "page")
-      page = section.pages.find_or_initialize_by(title: data["title"])
-      apply(page, {roles: Array(data["roles"])}, "#{section.title} > #{page.title}")
-      Array(data["entries"]).each { import_entry(file, page, it) }
+      key = key_for(section_key, data)
+      page = sync(key, "#{section.title} > #{data["title"]}", {title: data["title"], roles: Array(data["roles"])}) do
+        section.pages.find_by(title: data["title"]) || section.pages.build
+      end
+      Array(data["entries"]).each { import_entry(file, page, key, it) } if page
     end
 
-    def import_entry(file, page, data)
+    def import_entry(file, page, page_key, data)
       data = fields(file, data, ENTRY_KEYS, "entry")
-      entry = page.entries.find_or_initialize_by(title: data["title"])
       html = Markdown.to_html(data["body"])
-      apply(entry, {body: html}, "#{page.section.title} > #{page.title} > #{entry.title}")
+      sync(key_for(page_key, data), "#{page.section.title} > #{page.title} > #{data["title"]}", {title: data["title"], body: html}) do
+        page.entries.find_by(title: data["title"]) || page.entries.build
+      end
     rescue Markdown::Unsupported => error
       raise InvalidFile, "#{file}: #{data["title"]}: #{error.message}"
     end
 
-    def apply(record, attributes, label)
-      if record.new_record?
-        record.update!(attributes)
-        @counts[:created] += 1
-      elsif same?(record, attributes)
-        @counts[:unchanged] += 1
+    # A key seen before finds its record, or none if the app deleted it. A new key adopts a
+    # record with the same title (content loaded before keys existed) or builds one.
+    def sync(key, label, attributes)
+      import = Import.find_by(key: key)
+      if import
+        record = import.record
+        unless record
+          note(:deleted, label)
+          return
+        end
+
+        compare(record, attributes, label)
+      else
+        record = yield
+        if record.new_record?
+          record.update!(attributes)
+          note(:created, label)
+        else
+          compare(record, attributes, label)
+        end
+        Import.create!(key: key, record: record)
+      end
+      record
+    end
+
+    def compare(record, attributes, label)
+      if same?(record, attributes)
+        note(:unchanged, label)
       elsif @overwrite
         record.update!(attributes)
-        @counts[:updated] += 1
+        note(:updated, label)
       else
-        @counts[:differs] += 1
-        @differences << label
+        note(:differs, label)
       end
+    end
+
+    def note(outcome, label)
+      @counts[outcome] += 1
+      @log << [outcome, label]
     end
 
     # Bodies compare as Action Text stores them, so formatting-only HTML differences don't count
     def same?(record, attributes)
       attributes.all? do |name, value|
         case name
+        when :title then record.title == value
         when :roles then record.roles.sort == value.map(&:to_s).sort
         when :body then record.rich_text_body&.body&.to_html.to_s == ActionText::Content.new(value).to_html
         end
       end
+    end
+
+    # A file's titles make the key unless it gives one, so renaming in the file needs key: to keep a match
+    def key_for(parent_key, data)
+      segment = data["key"].presence || data["title"].parameterize
+      [parent_key, segment].compact.join("/")
     end
 
     def fields(file, data, allowed, kind)

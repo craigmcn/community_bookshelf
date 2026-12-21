@@ -80,4 +80,28 @@ class Handbook::PageReadingTest < ActionDispatch::IntegrationTest
 
     assert_response :not_found
   end
+
+  test "a missing or hidden page tells a signed-out visitor they may need to sign in" do
+    saved = Handbook.config
+    Handbook.config = saved.dup.tap { it.sign_in_path = "/sign_in" }
+
+    [handbook.page_path(handbook_pages(:shelf)), handbook.page_path(0)].each do |path|
+      get path
+      assert_response :not_found
+      assert_select "a[href='/sign_in']", "Sign in"
+    end
+
+    get handbook.page_path(0), headers: {"X-Test-User" => "member"}
+    assert_select "a[href='/sign_in']", count: 0
+  ensure
+    Handbook.config = saved
+  end
+
+  test "edit mode shows who can read the page, counting its section's roles" do
+    get handbook.page_path(handbook_pages(:editing_books), edit: 1), headers: {"X-Test-User" => "admin"}
+    assert_select "p", text: "Visible to: Moderator, Admin"
+
+    get handbook.page_path(@page, edit: 1), headers: {"X-Test-User" => "admin"}
+    assert_select "p", text: /Visible to/, count: 0
+  end
 end

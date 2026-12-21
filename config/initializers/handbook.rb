@@ -8,6 +8,7 @@ Handbook.configure do |c|
   c.available_roles = %w[member moderator admin]
   c.search = :postgres
   c.layout = "application"
+  c.sign_in_path = "/sign_in"
 end
 
 # to_prepare, so the helpers are re-added after a development reload

@@ -92,4 +92,17 @@ class HelpPagesTest < ActionDispatch::IntegrationTest
     assert_includes titles, "Signing in"
     assert_empty titles & ["My Shelf", "Users and roles"]
   end
+
+  test "a signed-out visitor who hits a member page is pointed to sign in" do
+    get handbook.page_path(@member_page)
+
+    assert_response :not_found
+    assert_select "main a[href='/sign_in']", "Sign in"
+  end
+
+  test "the help index varies on Accept, since HTML and JSON share its URL" do
+    get handbook.root_path, headers: {"Accept" => "application/json"}
+
+    assert_includes response.headers["Vary"].to_s, "Accept"
+  end
 end

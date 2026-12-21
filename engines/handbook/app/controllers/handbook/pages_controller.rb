@@ -8,7 +8,9 @@ module Handbook
 
     # A page the visitor's roles can't see is a 404, so its title doesn't leak
     def show
-      @page = visible_pages.includes(:section).find(params[:id])
+      @page = visible_pages.includes(:section).find_by(id: params[:id].to_i)
+      return page_not_found unless @page
+
       @entries = @page.entries.with_rich_text_body.to_a
 
       respond_to do |format|
@@ -52,6 +54,14 @@ module Handbook
     private
 
     def set_page = @page = Page.find(params[:id])
+
+    # The same answer for a missing page and a hidden one, so neither confirms the page exists
+    def page_not_found
+      respond_to do |format|
+        format.html { render :not_found, status: :not_found }
+        format.json { render json: {error: "Not found"}, status: :not_found }
+      end
+    end
 
     def page_json
       {

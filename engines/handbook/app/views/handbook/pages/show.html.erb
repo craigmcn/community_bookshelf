@@ -24,8 +24,8 @@
   <% end %>
 </div>
 
-<% if edit_mode? && !@page.public? %>
-  <p class="text-muted">Visible to: <%= @page.roles.map(&:humanize).join(", ") %></p>
+<% if edit_mode? && (roles = @page.effective_roles) %>
+  <p class="text-muted">Visible to: <%= roles.any? ? roles.map(&:humanize).join(", ") : "no role (only editors), since the page's and section's roles don't overlap" %></p>
 <% end %>
 
 <% if @entries.empty? %>
