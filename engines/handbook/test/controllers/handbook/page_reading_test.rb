@@ -128,6 +128,8 @@ class Handbook::PageReadingTest < ActionDispatch::IntegrationTest
 
     get handbook.panel_page_path(handbook_pages(:shelf)), headers: {"Turbo-Frame" => "handbook_panel_page"}
     assert_response :not_found
+    assert_select "turbo-frame#handbook_panel_page", /isn't available/
+    assert_no_match(/My Shelf/, response.body)
     get handbook.panel_page_path(handbook_pages(:shelf)), headers: {"Turbo-Frame" => "handbook_panel_page", "X-Test-User" => "member"}
     assert_response :success
   end

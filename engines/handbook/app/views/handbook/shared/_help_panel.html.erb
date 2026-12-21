@@ -21,7 +21,8 @@
           </ul>
         </nav>
       <% end %>
-      <turbo-frame id="handbook_panel_page" target="_top" data-handbook-panel-target="frame">
+      <turbo-frame id="handbook_panel_page" target="_top" data-handbook-panel-target="frame"
+                   data-action="turbo:frame-load->handbook-panel#loaded">
         <p class="text-body-secondary">Loading…</p>
       </turbo-frame>
       <hr>

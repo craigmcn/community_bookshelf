@@ -25,7 +25,8 @@ module Handbook
       return redirect_to(page_path(params[:id])) if request.headers["Turbo-Frame"].blank?
 
       @page = visible_pages.find_by(id: params[:id].to_i)
-      return head(:not_found) unless @page
+      # Hidden or deleted since the app page rendered: say so in the frame, not Turbo's "Content missing"
+      return render(:panel_unavailable, layout: false, status: :not_found) unless @page
 
       @entries = @page.entries.with_rich_text_body.to_a
       render layout: false

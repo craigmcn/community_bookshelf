@@ -4,7 +4,7 @@
   <li class="nav-item">
     <%= link_to "Help", handbook.page_path(pages.first), class: "nav-link",
           aria: {controls: "handbook-help-panel", label: "Help for this page (#{pluralize(pages.size, "page")})"},
-          data: {bs_toggle: "offcanvas", bs_target: "#handbook-help-panel"} %>
+          data: {bs_toggle: "offcanvas", bs_target: "#handbook-help-panel", turbo_prefetch: false} %>
   </li>
 <% else %>
   <li class="nav-item">

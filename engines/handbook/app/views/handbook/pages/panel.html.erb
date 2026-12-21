@@ -1,7 +1,7 @@
 <%# Links inside go to the whole window (target="_top"): help text links to app pages %>
 <turbo-frame id="handbook_panel_page" target="_top">
   <%= render "handbook/shared/rich_text_styles" %>
-  <h3 class="h5"><%= @page.title %></h3>
+  <h3 class="h5" tabindex="-1"><%= @page.title %></h3>
   <% if @entries.empty? %>
     <p class="text-body-secondary">This page has no entries yet.</p>
   <% end %>

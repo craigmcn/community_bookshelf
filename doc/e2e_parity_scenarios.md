@@ -56,6 +56,11 @@ an issue in each).
 
 - member invites a buddy, buddy accepts, and they exchange messages
 
+## help
+
+- member opens help for their shelf in a panel and picks another page
+- member leaving a page while its help panel opens doesn't get it back stuck open
+
 ## import_export
 
 - member can download their shelf as CSV

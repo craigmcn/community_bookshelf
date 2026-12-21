@@ -13,7 +13,7 @@ class Handbook::HelpLinkTest < ActionDispatch::IntegrationTest
 
     first = handbook_pages(:signing_in)
     assert_select "a[data-bs-toggle='offcanvas'][data-bs-target='#handbook-help-panel'][href='#{handbook.page_path(first)}']" \
-      "[aria-label='Help for this page (2 pages)']", "Help"
+      "[aria-label='Help for this page (2 pages)'][data-turbo-prefetch='false']", "Help"
     assert_select "#handbook-help-panel.offcanvas[data-controller='handbook-panel']" \
       "[data-handbook-panel-src-value='#{handbook.panel_page_path(first)}']" do
       assert_select "a.nav-link.active[aria-current='true'][data-turbo-frame='handbook_panel_page']", first.title
