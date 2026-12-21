@@ -6,11 +6,6 @@ module Handbook
     # help is small enough to scan; see the README.
     class PostgresAdapter
       CONFIG = "english"
-      WEIGHTED_COLUMNS = {
-        "A" => %i[handbook_pages title], "B" => %i[handbook_entries title],
-        "C" => %i[handbook_entries search_text], "D" => %i[handbook_sections title]
-      }.freeze
-
       def initialize(query)
         @query = query
       end
@@ -20,7 +15,7 @@ module Handbook
         rank = function("ts_rank", document, tsquery(@query.positive, "||"))
         # Grouped, since Postgres gives @@, && and || the same precedence
         matched = Arel::Nodes::InfixOperation.new("@@", Arel::Nodes::Grouping.new(document), Arel::Nodes::Grouping.new(filter))
-        entries.where(matched)
+        entries.where(matched.and(function("numnode", positive).gt(0)))
           .order(rank.desc, :id)
           .limit(limit)
           .pluck(:id, rank)
@@ -29,9 +24,14 @@ module Handbook
 
       private
 
-      # Required terms filter and optional ones only rank, unless nothing is required
+      # Required terms filter and optional ones only rank, unless nothing is required. Stop
+      # words make an empty tsquery, so ranks also checks this has words: else "the -club"
+      # would reduce to !!club and match nearly everything.
+      def positive
+        @positive ||= @query.required.any? ? tsquery(@query.required, "&&") : tsquery(@query.optional, "||")
+      end
+
       def filter
-        positive = @query.required.any? ? tsquery(@query.required, "&&") : tsquery(@query.optional, "||")
         return positive if @query.excluded.empty?
 
         Arel::Nodes::InfixOperation.new("&&", positive,
@@ -45,8 +45,10 @@ module Handbook
       end
 
       def document
-        @document ||= WEIGHTED_COLUMNS.map do |weight, (table, column)|
-          text = function("coalesce", Arel::Table.new(table)[column], quoted(""))
+        weighted = {"A" => Page.arel_table[:title], "B" => Entry.arel_table[:title],
+                    "C" => Entry.arel_table[:search_text], "D" => Section.arel_table[:title]}
+        @document ||= weighted.map do |weight, column|
+          text = function("coalesce", column, quoted(""))
           function("setweight", function("to_tsvector", quoted(CONFIG), text), quoted(weight))
         end.reduce { |left, right| Arel::Nodes::InfixOperation.new("||", left, right) }
       end

@@ -3,11 +3,8 @@ module Handbook
     # Plain LIKE matching, for any database: a term matches anywhere in a word ("pass" finds
     # "password") but there's no stemming, and ranking happens in Ruby by where terms appear.
     class LikeAdapter
-      # A term found in each column scores its weight: a page title beats body text
-      COLUMNS = {
-        %i[handbook_sections title] => 0.5, %i[handbook_pages title] => 4,
-        %i[handbook_entries title] => 2, %i[handbook_entries search_text] => 1
-      }.freeze
+      # A term found in a column scores its weight, in #columns order: a page title beats body text
+      WEIGHTS = [0.5, 4, 2, 1].freeze
       # Not a backslash: MySQL reads one inside a string literal as an escape of its own
       ESCAPE = "!"
 
@@ -32,9 +29,8 @@ module Handbook
       end
 
       def columns
-        @columns ||= COLUMNS.keys.map do |table, column|
-          Arel::Nodes::NamedFunction.new("coalesce", [Arel::Table.new(table)[column], Arel::Nodes.build_quoted("")])
-        end
+        @columns ||= [Section.arel_table[:title], Page.arel_table[:title], Entry.arel_table[:title], Entry.arel_table[:search_text]]
+          .map { Arel::Nodes::NamedFunction.new("coalesce", [it, Arel::Nodes.build_quoted("")]) }
       end
 
       def lower(node) = Arel::Nodes::NamedFunction.new("lower", [node])
@@ -43,7 +39,7 @@ module Handbook
         texts = texts.map(&:downcase)
         @query.positive.sum do |term|
           needle = term.text.downcase
-          texts.zip(COLUMNS.values).sum { |text, weight| text.include?(needle) ? weight : 0 }
+          texts.zip(WEIGHTS).sum { |text, weight| text.include?(needle) ? weight : 0 }
         end
       end
     end

@@ -6,7 +6,8 @@ module Handbook
     helper SearchHelper
 
     def show
-      @q = params[:q].is_a?(String) ? params[:q].strip : ""
+      # Only what the parser reads, so the title and "No help matches" echo what was searched
+      @q = params[:q].is_a?(String) ? params[:q].strip.first(QueryParser::MAX_LENGTH) : ""
       @query = QueryParser.parse(@q)
       @highlight = @query.highlight_pattern
       @results = Search.call(@query, pages: visible_pages)

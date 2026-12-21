@@ -39,8 +39,11 @@ module Handbook
       text = text.to_s.squish
       return text if text.length <= length
 
-      start = [(pattern && text =~ pattern).to_i - length / 4, 0].max
-      start = (text.index(" ", start) || start) + 1 if start.positive?
+      match = (pattern && text =~ pattern).to_i
+      start = [match - length / 4, 0].max
+      # Start at a word, unless that would skip past the match (one inside a long URL, say)
+      space = text.index(" ", start) if start.positive?
+      start = space + 1 if space && space < match
       snippet = text[start, length]
       cut = start + length < text.length
       snippet = snippet.sub(/\s+\S*\z/, "") if cut

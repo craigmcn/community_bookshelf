@@ -65,8 +65,15 @@ class Handbook::QueryParserTest < ActiveSupport::TestCase
     assert_equal "Password", "Reset your Password"[pattern]
     assert_equal "passwords", "two passwords"[pattern], "marks the whole word"
     assert_match pattern, "Sign\nin from the menu"
+    assert_match pattern, "sign, in", "phrases cross punctuation, as Postgres's do"
     assert_no_match pattern, "the book club"
     assert_no_match pattern, "a bypassword", "matches only at the start of a word"
     assert_nil parse("-club").highlight_pattern
+  end
+
+  test "highlighting drops an ending only from a stem of four letters or more" do
+    pattern = parse("speed notes delete").highlight_pattern
+
+    assert_equal %w[speeds notes Deleting], "special speeds nothing notes Deleting".scan(pattern)
   end
 end

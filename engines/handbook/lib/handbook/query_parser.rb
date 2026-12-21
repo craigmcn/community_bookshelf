@@ -18,16 +18,17 @@ module Handbook
       def blank? = positive.empty?
 
       # Matches what the visitor looked for in a snippet: whole words that start with each
-      # word, less a plural or -ing/-ed ending (roughly what Postgres stems), and phrases
-      # across any whitespace. nil when there's nothing to highlight.
+      # word, less an -s/-es/-ed/-ing/-e ending when four letters remain (roughly what Postgres
+      # stems, without "speed" marking "special"), and phrases across whitespace or punctuation,
+      # which Postgres skips too. nil when there's nothing to highlight.
       def highlight_pattern
         return if blank?
 
         parts = positive.map do |term|
           if term.phrase
-            term.text.split.map { Regexp.escape(it) }.join("\\s+")
+            term.text.split.map { Regexp.escape(it) }.join("[^\\p{L}\\p{N}]+")
           else
-            "#{Regexp.escape(term.text.sub(/(?<=...)(?:ing|ed|es|s)\z/i, ""))}[\\p{L}\\p{N}]*"
+            "#{Regexp.escape(term.text.sub(/(?<=....)(?:ing|ed|es|e|s)\z/i, ""))}[\\p{L}\\p{N}]*"
           end
         end
         /(?<![\p{L}\p{N}])(?:#{parts.sort_by(&:length).reverse.join("|")})/i

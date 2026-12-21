@@ -55,6 +55,12 @@ class Handbook::SearchesControllerTest < ActionDispatch::IntegrationTest
     assert_select "p", text: /No help matches/, count: 0
   end
 
+  test "the query shown is the part that was searched" do
+    get handbook.search_path(q: "zebra#{"z" * 400}", format: :json)
+
+    assert_equal Handbook::QueryParser::MAX_LENGTH, response.parsed_body["query"].length
+  end
+
   test "a q that isn't a string is no query" do
     get handbook.search_path(q: {a: "password"})
 

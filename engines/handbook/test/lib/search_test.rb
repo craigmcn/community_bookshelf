@@ -65,6 +65,16 @@ module Handbook::SearchCases
     assert_empty search("-password")
   end
 
+  def test_only_stop_words_and_an_exclusion_find_nothing_on_postgres_and_only_literal_matches_on_like
+    results = search("the -club")
+
+    if adapter == :postgres
+      assert_empty results
+    else
+      assert results.all? { |result| result.entries.all? { "#{it.title} #{it.search_text} #{result.page.title} #{result.page.section.title}".downcase.include?("the") } }
+    end
+  end
+
   def test_caps_entries_per_page
     4.times { Handbook::Entry.create!(page: handbook_pages(:passwords), title: "Password tip #{it}") }
 
@@ -120,6 +130,13 @@ class Handbook::SearchExcerptTest < ActiveSupport::TestCase
     assert excerpt.end_with?("words…")
     assert_includes excerpt, "the password field"
     assert_operator excerpt.length, :<=, 82
+  end
+
+  test "a match inside a long word stays in the excerpt" do
+    text = "#{"a" * 60}password #{"b " * 150}"
+    excerpt = Handbook::Search.excerpt(text, /password/, length: 80)
+
+    assert_includes excerpt, "password"
   end
 
   test "with no match it starts at the beginning" do

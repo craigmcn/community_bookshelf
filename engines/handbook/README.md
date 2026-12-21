@@ -91,9 +91,10 @@ the escaped snippet with matches in `<mark>`. An empty query, or one that only e
 nothing.
 
 `c.search` picks the adapter. `:postgres` uses full-text search with English stemming (`club`
-finds `clubs`; a stop word like `the` alone finds nothing) and ranks page titles over entry
-titles over text. `:like` works on any database and matches anywhere in a word (`pass` finds
-`password`), without stemming. `:auto`, the default, uses Postgres on Postgres and LIKE
+finds `clubs`; stop words like `the` are ignored, so a query of only stop words, exclusions
+aside, finds nothing) and ranks page titles over entry titles over text. `:like` works on any
+database and matches anywhere in a word (`pass` finds `password`), without stemming; on SQLite
+it ignores case for ASCII letters only, since SQLite's `lower()` folds nothing else. `:auto`, the default, uses Postgres on Postgres and LIKE
 elsewhere. There's no search index: each search builds the text across entries, pages and
 sections, which help is small enough to scan, and an index on one table couldn't cover all three.
 
