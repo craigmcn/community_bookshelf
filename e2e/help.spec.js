@@ -133,45 +133,61 @@ test.describe("Help", () => {
     // Trix is loaded by the form's own head script, which Turbo runs on navigation
     const editor = page.locator("trix-editor");
     await expect(editor).toContainText("lists every book series");
+    const editUrl = page.url();
     const original = await editor.evaluate((el) => el.value);
-    await editor.click();
-    await page.keyboard.press("ControlOrMeta+End");
-    await page.keyboard.type(" Ask a moderator to add one.");
-    await page.getByRole("button", { name: "Update Entry" }).click();
+    let saved = false;
+    try {
+      await editor.click();
+      // Trix's document always ends in a newline, so the text ends one before its length
+      await editor.evaluate((el) => el.editor.setSelectedRange(el.editor.getDocument().getLength() - 1));
+      await page.keyboard.type(" Ask a moderator to add one.");
+      await page.getByRole("button", { name: "Update Entry" }).click();
+      await expect(page.getByRole("link", { name: "Done editing" })).toBeVisible();
+      saved = true;
+
+      const reader = await browser.newPage();
+      await reader.goto("/help");
+      await reader.getByRole("region", { name: "Books" }).getByRole("link", { name: "Series", exact: true }).click();
+      await expect(reader.getByText("its place in that order. Ask a moderator to add one.")).toBeVisible();
+      await reader.close();
+    } finally {
+      // Restore the text (Trix rewrites the markup) even after a failure, so a re-run starts clean
+      if (saved) {
+        await page.goto(editUrl);
+        await expect(editor).toContainText("Ask a moderator");
+        await editor.evaluate((el, html) => el.editor.loadHTML(html), original);
+        await page.getByRole("button", { name: "Update Entry" }).click();
+      }
+    }
     await expect(page.getByRole("link", { name: "Done editing" })).toBeVisible();
-
-    const reader = await browser.newPage();
-    await reader.goto("/help");
-    await reader.getByRole("region", { name: "Books" }).getByRole("link", { name: "Series", exact: true }).click();
-    await expect(reader.getByText("Ask a moderator to add one.")).toBeVisible();
-    await reader.close();
-
-    // Put the shipped text back, so a re-run against the same database starts clean
-    await page.getByRole("link", { name: /^Edit\s*: How series work$/ }).click();
-    await expect(editor).toContainText("Ask a moderator");
-    await editor.evaluate((el, html) => el.editor.loadHTML(html), original);
-    await page.getByRole("button", { name: "Update Entry" }).click();
     await expect(page.getByText("Ask a moderator to add one.")).toHaveCount(0);
   });
 
-  test("admin adds an app URL to a help page, and that app page offers it", async ({ page }) => {
+  test("admin adds an app URL to a help page, and that app page offers it", async ({ page, baseURL }) => {
     await signIn(page, users.admin);
     await page.goto("/help/sections");
     await page.getByRole("link", { name: /^Edit\s*: My Stats$/ }).click();
-    await page.getByLabel("App URL").fill("http://localhost:3000/feed");
-    await page.getByRole("button", { name: "Add" }).click();
-    await expect(page.locator("#contexts code", { hasText: "/feed" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Edit page" })).toBeVisible();
+    const editUrl = page.url();
+    const contexts = page.getByRole("region", { name: "Shown on these app pages" });
+    try {
+      await page.getByLabel("App URL").fill(`${baseURL}/feed`);
+      await page.getByRole("button", { name: "Add" }).click();
+      await expect(contexts.getByRole("button", { name: "Remove /feed" })).toBeVisible();
 
-    await page.goto("/feed");
-    await page.getByRole("link", { name: "Help for this page (2 pages)" }).click();
-    const panel = page.getByRole("dialog", { name: "Help for this page" });
-    await panel.getByRole("link", { name: "My Stats" }).click();
-    await expect(panel.getByRole("heading", { level: 3, name: "My Stats" })).toBeFocused();
-
-    await page.goto("/help/sections");
-    await page.getByRole("link", { name: /^Edit\s*: My Stats$/ }).click();
-    await page.getByRole("button", { name: "Remove /feed" }).click();
-    await expect(page.locator("#contexts code", { hasText: "/feed" })).toHaveCount(0);
+      await page.goto("/feed");
+      await page.getByRole("link", { name: "Help for this page (2 pages)" }).click();
+      const panel = page.getByRole("dialog", { name: "Help for this page" });
+      await panel.getByRole("link", { name: "My Stats" }).click();
+      await expect(panel.getByRole("heading", { level: 3, name: "My Stats" })).toBeFocused();
+    } finally {
+      // Removed even after a failure, so a re-run against the same database can add it again
+      await page.goto(editUrl);
+      if (await contexts.getByRole("button", { name: "Remove /feed" }).count()) {
+        await contexts.getByRole("button", { name: "Remove /feed" }).click();
+      }
+    }
+    await expect(contexts.getByRole("button", { name: "Remove /feed" })).toHaveCount(0);
     await page.goto("/feed");
     await expect(page.getByRole("link", { name: "Help for this page (1 page)" })).toBeVisible();
   });
