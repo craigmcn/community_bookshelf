@@ -8,7 +8,7 @@ module Handbook
     class InvalidFile < StandardError; end
 
     SECTION_KEYS = %w[key title roles pages].freeze
-    PAGE_KEYS = %w[key title roles entries].freeze
+    PAGE_KEYS = %w[key title roles contexts entries].freeze
     ENTRY_KEYS = %w[key title body].freeze
 
     attr_reader :counts, :log
@@ -53,7 +53,32 @@ module Handbook
       page = sync(key, "#{section.title} > #{data["title"]}", {title: data["title"], roles: Array(data["roles"])}) do
         unclaimed(section.pages).find_by(title: data["title"]) || section.pages.build
       end
-      Array(data["entries"]).each { import_entry(file, page, key, it) } if page
+      return unless page
+
+      Array(data["entries"]).each { import_entry(file, page, key, it) }
+      import_contexts(file, page, key, data.fetch("contexts", []))
+    end
+
+    # Each path's controller and action come from the host's routes; a host without HTML
+    # routes (an API serving a SPA) stores the pattern alone and matches on that.
+    def import_contexts(file, page, page_key, patterns)
+      unless patterns.is_a?(Array) && patterns.all?(String)
+        raise InvalidFile, "#{file}: #{page.title}: contexts must be a list of paths"
+      end
+
+      patterns.each do |pattern|
+        path = RouteRecognizer.normalize(pattern)
+        raise InvalidFile, "#{file}: #{page.title}: #{pattern.inspect} isn't a path" unless path
+
+        route = RouteRecognizer.call(path)
+        key = "#{page_key}/@#{path}"
+        raise InvalidFile, "#{file}: duplicate context #{path} on #{page.title}" unless @seen_keys.add?(key)
+
+        attributes = {pattern: path, controller_path: route&.controller_path, action_name: route&.action_name}
+        sync(key, "#{page.section.title} > #{page.title} > #{path}", attributes) do
+          unclaimed(page.contexts).find_by(pattern: path) || page.contexts.build
+        end
+      end
     end
 
     def import_entry(file, page, page_key, data)

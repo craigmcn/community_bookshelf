@@ -57,6 +57,31 @@ To load Action Text's assets, override the empty partials `handbook/shared/_rich
 `Accept: application/json` for `/`), with entry bodies as rendered HTML. Editors see every page,
 and `?edit=1` adds edit links.
 
+## Contexts: help for the page being shown
+
+A context ties a help page to an app page. Editors paste the app page's URL into the page's edit
+form; the engine recognizes it against your routes and stores the pattern (`/books/:id`) with its
+controller and action. A context matches by controller and action, so `/books/:id` never claims
+`/books/new`. A pattern no route recognizes (a page served by another app) matches by pattern, the
+one with the most literal segments winning. Query strings and fragments are ignored.
+
+Put the help link in your navbar by adding the helper to your controllers and calling it:
+
+```ruby
+class ApplicationController < ActionController::Base
+  helper Handbook::ContextHelper
+end
+```
+
+```erb
+<ul class="navbar-nav"><%= help_link_for_current_page %></ul>
+```
+
+It renders `handbook/shared/_help_link` with the `pages` the visitor may read: a dropdown when
+there are any, or a link to the help home. Override the partial to change it.
+`GET /context?url=/books/1` answers the same question in HTML, or JSON
+(`{"pages": [{"id", "title", "path"}]}`).
+
 ## Importing content
 
 Keep help in `db/help/*.yml`, one file per section (read in file-name order), and load it with
@@ -69,6 +94,7 @@ roles: []                  # optional; empty means everyone
 pages:
   - title: Signing in
     roles: [member]        # optional; a page is also limited by its section's roles
+    contexts: [/sign_in]   # optional; the app pages this page helps with
     entries:
       - title: How to sign in
         body: |            # the Markdown subset in Handbook::Markdown
@@ -84,7 +110,7 @@ imported, with a digest of the record as imported, so:
   that title);
 - a record nobody has edited in the app since the last import takes the file's changes;
 - a record edited in the app, renamed included, is reported and left alone, unless `OVERWRITE=1`;
-- a record deleted in the app stays deleted. To bring one back, delete its `Handbook::Import` row
+- a record deleted in the app, a context included, stays deleted. To bring one back, delete its `Handbook::Import` row
   and import again.
 
 Nothing in the app is deleted by an import.

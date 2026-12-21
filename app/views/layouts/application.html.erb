@@ -113,11 +113,7 @@
           </ul>
 
           <ul class="navbar-nav">
-            <li class="nav-item">
-              <%= link_to handbook.root_path, class: "nav-link", title: "Help" do %>
-                <i class="fasl fa-circle-question" aria-hidden="true"></i><span class="visually-hidden">Help</span>
-              <% end %>
-            </li>
+            <%= help_link_for_current_page %>
             <% if signed_in? %>
               <% unread_notifications_count = current_user.notifications.unread.count %>
               <% recent_notifications = current_user.notifications.with_message_associations.recent.limit(5) %>

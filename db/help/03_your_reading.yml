@@ -2,6 +2,7 @@ title: Your reading
 roles: [member]
 pages:
   - title: My Shelf
+    contexts: ["/readings", "/readings/new", "/readings/:id", "/readings/:id/edit"]
     entries:
       - title: How to log a book
         body: |
@@ -22,6 +23,7 @@ pages:
         body: |
           Open the reading to edit or delete it. Deleting hides the reading from your shelf and from everyone else, along with its likes and comments. Moderators can still see a deleted reading.
   - title: Reviews and privacy
+    contexts: ["/readings/:id", "/readings/:id/edit"]
     entries:
       - title: Who can see your review
         body: |
@@ -30,6 +32,7 @@ pages:
         body: |
           Any member can like or comment on a public review. You can delete your own comments, and moderators can delete any comment.
   - title: Lists
+    contexts: ["/shelves", "/shelves/new", "/shelves/:id"]
     entries:
       - title: What lists are for
         body: |
@@ -38,6 +41,7 @@ pages:
         body: |
           On a book's page, open **Save to a List** and choose a list. A list that already holds the book shows a check mark; choose it again to remove the book. **New List** in the same menu creates a list. **My Lists** shows all of them.
   - title: Importing and exporting
+    contexts: ["/readings", "/goodreads_import/new"]
     entries:
       - title: How to export your shelf
         body: |

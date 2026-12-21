@@ -2,6 +2,7 @@ title: Moderating
 roles: [moderator, admin]
 pages:
   - title: Editing and deleting books
+    contexts: ["/books/:id", "/books/:id/edit"]
     entries:
       - title: How to correct a book
         body: |
@@ -10,11 +11,13 @@ pages:
         body: |
           Open the book, choose **Delete** and confirm. Deleting is permanent: it also removes every member's readings, reviews, buddy reads and clubs for that book, so correct a book by editing it wherever you can. Each deletion is recorded in the audit log.
   - title: Managing series
+    contexts: ["/series/new", "/series/:id/edit"]
     entries:
       - title: How to create or change a series
         body: |
           On **Series**, choose **Add a Series**. Edit or delete it from its page. To put a book in a series, edit the book and set its series and position.
   - title: Moderating readings and reviews
+    contexts: ["/admin/readings", "/readings/:id"]
     entries:
       - title: The Reviewed Readings queue
         body: |

@@ -2,6 +2,7 @@ title: Social
 roles: [member]
 pages:
   - title: Profiles and following
+    contexts: ["/users/:id", "/users/:id/followers", "/users/:id/following", "/feed"]
     entries:
       - title: Profiles
         body: |
@@ -10,6 +11,7 @@ pages:
         body: |
           Choose **Follow** on a member's profile. **Feed** then shows when they add, start, finish or publicly review a book. The feed stays empty until you follow someone.
   - title: Buddy reads
+    contexts: ["/buddy_reads", "/buddy_reads/new", "/buddy_reads/:id"]
     entries:
       - title: How buddy reads work
         body: |
@@ -18,6 +20,7 @@ pages:
         body: |
           Either of you can choose **Cancel** while an invite is pending or once it's accepted, and either of you can choose **Mark Completed** once it's accepted. A declined or cancelled buddy read stops accepting new messages.
   - title: Book clubs
+    contexts: ["/clubs", "/clubs/new", "/clubs/:id", "/clubs/:id/edit"]
     entries:
       - title: How clubs work
         body: |
@@ -26,6 +29,7 @@ pages:
         body: |
           Mark a post as a spoiler and it stays hidden from each member until they log the club's book as Finished. You and moderators always see it.
   - title: Notifications
+    contexts: ["/notifications"]
     entries:
       - title: "What you're notified about"
         body: |

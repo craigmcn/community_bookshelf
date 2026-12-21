@@ -1,6 +1,28 @@
 <% content_for :title, "Edit #{@page.title}" %>
 <h1 class="mb-4">Edit page</h1>
 <%= render "form", page: @page %>
+
+<section id="contexts" class="mt-5" aria-labelledby="contexts-title">
+  <h2 class="h5" id="contexts-title">Shown on these app pages</h2>
+  <p class="form-text mt-0">Readers on these pages get a link to this help page. Paste any URL from the app: <code>/books/12</code> covers every book page.</p>
+  <% if @page.contexts.any? %>
+    <ul class="list-group mb-3">
+      <% @page.contexts.sort_by(&:pattern).each do |context| %>
+        <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
+          <code><%= context.pattern %></code>
+          <%= button_to context_path(context), method: :delete, class: "btn btn-sm btn-outline-danger" do %>
+            Remove<span class="visually-hidden"> <%= context.pattern %></span>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+  <%= form_with scope: :context, url: page_contexts_path(@page), class: "d-flex gap-2" do |form| %>
+    <%= form.label :url, "App URL", class: "visually-hidden" %>
+    <%= form.text_field :url, class: "form-control", placeholder: "https://… or /books/12", required: true %>
+    <%= form.submit "Add", class: "btn btn-outline-primary" %>
+  <% end %>
+</section>
 <hr>
 <%= button_to "Delete page", @page, method: :delete, class: "btn btn-outline-danger",
       form: {data: {turbo_confirm: "Delete #{@page.title} and every entry on it?"}} %>

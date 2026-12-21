@@ -1,6 +1,7 @@
 title: Books
 pages:
   - title: Browsing books
+    contexts: ["/books", "/books/:id"]
     entries:
       - title: How to find a book
         body: |
@@ -15,12 +16,14 @@ pages:
         body: |
           The **Community Readings** table on a book page shows what every member has logged for it: reader, status, rating, format and review. A private review shows as "Review is private". If you're signed in, choose a review to open it, where you can like it or comment on it.
   - title: Series
+    contexts: ["/series", "/series/:id"]
     entries:
       - title: How series work
         body: |
           **Series** lists every book series. A series page lists its books in reading order, and a book's page names its series and its place in that order.
   - title: Adding a book
     roles: [member]
+    contexts: ["/books/new", "/book_search"]
     entries:
       - title: How to add a book to the catalog
         body: |

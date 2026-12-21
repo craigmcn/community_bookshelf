@@ -105,4 +105,30 @@ class HelpPagesTest < ActionDispatch::IntegrationTest
 
     assert_includes response.headers["Vary"].to_s, "Accept"
   end
+
+  test "the navbar's Help lists the pages written for the page being shown" do
+    @public_page.contexts.create!(pattern: "/books/:id", controller_path: "books", action_name: "show")
+    @member_page.contexts.create!(pattern: "/readings", controller_path: "readings", action_name: "index")
+    sign_in_as users(:member)
+
+    get book_path(books(:one))
+    assert_select "a[aria-label='Help for this page (1 page)']"
+    assert_select ".dropdown-menu a[href='#{handbook.page_path(@public_page)}']", "Signing in"
+
+    # The root route is the shelf, so its help is the shelf's
+    get "/"
+    assert_select ".dropdown-menu a[href='#{handbook.page_path(@member_page)}']", "My Shelf"
+
+    get "/stats"
+    assert_select "a.nav-link[title='Help'][href='#{handbook.root_path}']"
+    assert_select "a[aria-label^='Help for this page']", count: 0
+  end
+
+  test "a signed-out visitor isn't offered help they can't read" do
+    @member_page.contexts.create!(pattern: "/books", controller_path: "books", action_name: "index")
+
+    get books_path
+    assert_select "a[aria-label^='Help for this page']", count: 0
+    assert_select "a.nav-link[title='Help'][href='#{handbook.root_path}']"
+  end
 end
