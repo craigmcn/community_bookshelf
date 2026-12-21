@@ -32,6 +32,10 @@
       <span class="badge text-bg-light fw-normal"><%= gate.capitalize %>: <%= roles.map(&:humanize).join(" or ") %></span>
     <% end %>
   </p>
+  <p class="text-muted small">
+    <%= pluralize(@page.views_count, "view") %> ·
+    <%= @page.helpful_count %> of <%= pluralize(@page.votes_count, "vote") %> found it helpful
+  </p>
 <% end %>
 
 <% if @entries.empty? %>
@@ -58,4 +62,8 @@
     </div>
     <%= entry.rich_text_body %>
   </section>
+<% end %>
+
+<% unless @entries.empty? %>
+  <%= render "vote", page: @page %>
 <% end %>

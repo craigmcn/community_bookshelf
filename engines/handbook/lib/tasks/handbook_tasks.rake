@@ -18,3 +18,11 @@ namespace :handbook do
     end
   end
 end
+
+namespace :handbook do
+  desc "Rebuild every help page's helpful and unhelpful counts from its votes"
+  task recount_votes: :environment do
+    Handbook::Page.find_each(&:recount_votes!)
+    puts "Recounted votes on #{Handbook::Page.count} help pages."
+  end
+end

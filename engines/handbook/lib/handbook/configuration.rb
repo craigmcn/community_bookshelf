@@ -7,7 +7,7 @@ module Handbook
     SEARCH_ADAPTERS = %i[auto postgres mysql like].freeze
     BOT_USER_AGENT = /bot|crawl|spider/i
 
-    attr_reader :current_user, :user_roles, :can_edit, :count_views, :search, :available_roles, :layout
+    attr_reader :current_user, :user_roles, :can_edit, :count_views, :voter_id, :search, :available_roles, :layout
 
     # Optional: where a signed-out visitor who hits a missing or hidden page is told to sign in
     attr_accessor :sign_in_path
@@ -19,12 +19,14 @@ module Handbook
       self.user_roles = ->(_user) { [] }
       self.can_edit = ->(_user) { false }
       self.count_views = ->(user, request) { !editor?(user) && !request.user_agent.to_s.match?(BOT_USER_AGENT) }
+      # A signed-in voter's votes follow them across browsers; nil falls back to the visitor cookie
+      self.voter_id = ->(user) { user.id }
       self.search = :auto
       self.available_roles = []
       self.layout = "handbook/application"
     end
 
-    %i[current_user user_roles can_edit count_views].each do |name|
+    %i[current_user user_roles can_edit count_views voter_id].each do |name|
       define_method(:"#{name}=") do |callable|
         raise ArgumentError, "Handbook config.#{name} must respond to #call" unless callable.respond_to?(:call)
 
@@ -71,6 +73,8 @@ module Handbook
     def editor?(user) = !user.nil? && !!can_edit.call(user)
 
     def count_view?(user, request) = !!count_views.call(user, request)
+
+    def voter_id_for(user) = user.nil? ? nil : voter_id.call(user)
   end
 
   class << self

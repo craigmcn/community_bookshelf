@@ -23,6 +23,24 @@ test.describe("Help", () => {
     await expect(page.locator(".offcanvas-backdrop")).toHaveCount(0);
   });
 
+  test("member answers whether a help page was helpful from the panel", async ({ page }) => {
+    await signIn(page, users.member);
+    await page.goto("/readings");
+
+    await page.getByRole("link", { name: "Help for this page (2 pages)" }).click();
+    const panel = page.getByRole("dialog", { name: "Help for this page" });
+    await panel.getByRole("button", { name: "Yes" }).click();
+    // The button clicked was replaced, so focus moves to its pressed successor
+    await expect(panel.getByRole("button", { name: "Yes", pressed: true })).toBeFocused();
+    await expect(panel.getByRole("status")).toContainText("Thanks for your feedback");
+
+    // The answer can change, and stays with the page
+    await panel.getByRole("button", { name: "No" }).click();
+    await expect(panel.getByRole("button", { name: "No", pressed: true })).toBeVisible();
+    await panel.getByRole("link", { name: "Open this page in Help" }).click();
+    await expect(page.getByRole("button", { name: "No", pressed: true })).toBeVisible();
+  });
+
   test("member leaving a page while its help panel opens doesn't get it back stuck open", async ({ page }) => {
     await signIn(page, users.member);
     await page.goto("/readings");
