@@ -77,9 +77,12 @@ pages:
 
 Each record's key is its path of parameterized titles (`getting-started/signing-in/how-to-sign-in`),
 or a `key:` you give it. Give one before renaming a record in the file, or the new title reads as a
-new record. `handbook_imports` remembers every key imported, so:
+new record; a key repeated in one import is an error. `handbook_imports` remembers every key
+imported, with a digest of the record as imported, so:
 
-- a record whose key is new is created (or adopted, if its parent already has one with that title);
+- a record whose key is new is created (or adopted, if its parent already has an unclaimed one with
+  that title);
+- a record nobody has edited in the app since the last import takes the file's changes;
 - a record edited in the app, renamed included, is reported and left alone, unless `OVERWRITE=1`;
 - a record deleted in the app stays deleted. To bring one back, delete its `Handbook::Import` row
   and import again.

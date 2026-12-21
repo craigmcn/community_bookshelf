@@ -10,6 +10,7 @@ module Handbook
     BULLET = /\A[-*] /
     NUMBERED = /\A\d+\. /
     LINK = /\[([^\]]+)\]\(([^)\s]+)\)/
+    # A backslash is refused too, since browsers read /\host as //host
     SAFE_URL = %r{\A(https?://|mailto:|/(?!/)|#)}
 
     module_function
@@ -47,7 +48,7 @@ module Handbook
       html = ERB::Util.html_escape(text).gsub(/`([^`]+)`/) { hold.call("<code>#{$1}</code>") }
       html = html.gsub(LINK) do
         label, url = $1, $2
-        raise Unsupported, "Links must be http(s), mailto, or a path, not #{url.inspect} (in [#{label}])" unless url.match?(SAFE_URL)
+        raise Unsupported, "Links must be http(s), mailto, or a path, not #{url.inspect} (in [#{label}])" unless url.match?(SAFE_URL) && !url.include?("\\")
 
         hold.call(%(<a href="#{url}">#{emphasis(label)}</a>))
       end

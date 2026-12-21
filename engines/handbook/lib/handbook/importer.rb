@@ -1,4 +1,5 @@
 require "yaml"
+require "digest"
 
 module Handbook
   # Loads help from YAML, one file per section (format in the README). Imports run on every
@@ -17,6 +18,7 @@ module Handbook
       @overwrite = overwrite
       @counts = Hash.new(0)
       @log = []
+      @seen_keys = Set.new
     end
 
     def call
@@ -29,7 +31,7 @@ module Handbook
       self
     end
 
-    # Labels of the records with a given outcome (:created, :updated, :differs, :deleted)
+    # Labels of the records with a given outcome (:created, :updated, :unchanged, :differs, :deleted)
     def labels(outcome) = @log.filter_map { |kind, label| label if kind == outcome }
 
     def differences = labels(:differs)
@@ -38,66 +40,85 @@ module Handbook
 
     def import_section(file, data)
       data = fields(file, data, SECTION_KEYS, "section")
-      key = key_for(nil, data)
+      key = key_for(file, nil, data)
       section = sync(key, data["title"], {title: data["title"], roles: Array(data["roles"])}) do
-        Section.find_by(title: data["title"]) || Section.new
+        unclaimed(Section.all).find_by(title: data["title"]) || Section.new
       end
       Array(data["pages"]).each { import_page(file, section, key, it) } if section
     end
 
     def import_page(file, section, section_key, data)
       data = fields(file, data, PAGE_KEYS, "page")
-      key = key_for(section_key, data)
+      key = key_for(file, section_key, data)
       page = sync(key, "#{section.title} > #{data["title"]}", {title: data["title"], roles: Array(data["roles"])}) do
-        section.pages.find_by(title: data["title"]) || section.pages.build
+        unclaimed(section.pages).find_by(title: data["title"]) || section.pages.build
       end
       Array(data["entries"]).each { import_entry(file, page, key, it) } if page
     end
 
     def import_entry(file, page, page_key, data)
       data = fields(file, data, ENTRY_KEYS, "entry")
+      key = key_for(file, page_key, data)
       html = Markdown.to_html(data["body"])
-      sync(key_for(page_key, data), "#{page.section.title} > #{page.title} > #{data["title"]}", {title: data["title"], body: html}) do
-        page.entries.find_by(title: data["title"]) || page.entries.build
+      sync(key, "#{page.section.title} > #{page.title} > #{data["title"]}", {title: data["title"], body: html}) do
+        unclaimed(page.entries).find_by(title: data["title"]) || page.entries.build
       end
     rescue Markdown::Unsupported => error
       raise InvalidFile, "#{file}: #{data["title"]}: #{error.message}"
     end
 
-    # A key seen before finds its record, or none if the app deleted it. A new key adopts a
-    # record with the same title (content loaded before keys existed) or builds one.
+    # A known key finds its record, or none if the app deleted it. A new key adopts a record
+    # with the same title (help loaded before keys existed) or builds one.
     def sync(key, label, attributes)
       import = Import.find_by(key: key)
-      if import
-        record = import.record
-        unless record
-          note(:deleted, label)
-          return
-        end
+      return adopt_or_create(key, label, attributes, yield) unless import
 
-        compare(record, attributes, label)
-      else
-        record = yield
-        if record.new_record?
-          record.update!(attributes)
-          note(:created, label)
-        else
-          compare(record, attributes, label)
-        end
-        Import.create!(key: key, record: record)
+      record = import.record
+      unless record
+        note(:deleted, label)
+        return
       end
+
+      current = digest(state(record, attributes))
+      wanted = digest(attributes)
+      if current == wanted
+        note(:unchanged, label)
+      elsif current == import.digest || @overwrite
+        # Untouched since the last import (or overwriting), so the file's change wins
+        record.update!(attributes)
+        note(:updated, label)
+      else
+        note(:differs, label)
+        return record
+      end
+      import.update!(digest: wanted) if import.digest != wanted
       record
     end
 
-    def compare(record, attributes, label)
-      if same?(record, attributes)
+    # An adopted record that differs has an unknown history, so it gets no digest and stays
+    # "differs" until it matches the file or is overwritten.
+    def adopt_or_create(key, label, attributes, record)
+      if record.new_record?
+        record.update!(attributes)
+        note(:created, label)
+      elsif digest(state(record, attributes)) == digest(attributes)
         note(:unchanged, label)
       elsif @overwrite
         record.update!(attributes)
         note(:updated, label)
       else
         note(:differs, label)
+        Import.create!(key: key, record: record)
+        return record
       end
+      Import.create!(key: key, record: record, digest: digest(attributes))
+      record
+    end
+
+    # Records no key owns yet, so adoption can't hand one record to two keys
+    def unclaimed(scope)
+      claimed = Import.where(record_type: scope.model.name).where.not(record_id: nil).select(:record_id)
+      scope.where.not(id: claimed)
     end
 
     def note(outcome, label)
@@ -105,21 +126,33 @@ module Handbook
       @log << [outcome, label]
     end
 
-    # Bodies compare as Action Text stores them, so formatting-only HTML differences don't count
-    def same?(record, attributes)
-      attributes.all? do |name, value|
-        case name
-        when :title then record.title == value
-        when :roles then record.roles.sort == value.map(&:to_s).sort
-        when :body then record.rich_text_body&.body&.to_html.to_s == ActionText::Content.new(value).to_html
-        end
+    # The record's values for the attributes the file sets, normalized the way they're stored
+    def state(record, attributes)
+      attributes.keys.index_with do |name|
+        (name == :body) ? record.rich_text_body&.body&.to_html.to_s : record.public_send(name)
       end
     end
 
+    def digest(values)
+      normalized = values.map do |name, value|
+        case name
+        when :roles then [name, value.map(&:to_s).sort]
+        when :body then [name, ActionText::Content.new(value.to_s).to_html]
+        else [name, value]
+        end
+      end
+      Digest::SHA256.hexdigest(normalized.to_json)
+    end
+
     # A file's titles make the key unless it gives one, so renaming in the file needs key: to keep a match
-    def key_for(parent_key, data)
-      segment = data["key"].presence || data["title"].parameterize
-      [parent_key, segment].compact.join("/")
+    def key_for(file, parent_key, data)
+      segment = data["key"].presence&.to_s || data["title"].parameterize
+      raise InvalidFile, "#{file}: #{data["title"].inspect} makes an empty key; give it a key:" if segment.empty?
+
+      key = [parent_key, segment].compact.join("/")
+      raise InvalidFile, "#{file}: duplicate key #{key}; give one of them a key:" unless @seen_keys.add?(key)
+
+      key
     end
 
     def fields(file, data, allowed, kind)
@@ -127,7 +160,7 @@ module Handbook
 
       unknown = data.keys - allowed
       raise InvalidFile, "#{file}: unknown #{kind} keys #{unknown.join(", ")} (allowed: #{allowed.join(", ")})" if unknown.any?
-      raise InvalidFile, "#{file}: a #{kind} needs a title" if data["title"].to_s.strip.empty?
+      raise InvalidFile, "#{file}: a #{kind} needs a title, as text" unless data["title"].is_a?(String) && !data["title"].strip.empty?
 
       data
     end

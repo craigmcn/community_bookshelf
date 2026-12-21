@@ -1,9 +1,11 @@
 #!/bin/bash -e
 
-# If running the rails server then create or migrate existing database, and load new help
-# from db/help (db:prepare seeds only a new database; the import keeps help edited in the app)
+# If running the rails server then create or migrate existing database, then load new help from
+# db/help (db:prepare seeds only a new database). A failed help import is logged, not fatal:
+# help content shouldn't keep the site down, and CI's help_content_test catches bad files.
 if [ "${@: -2:1}" == "./bin/rails" ] && [ "${@: -1:1}" == "server" ]; then
-  ./bin/rails db:prepare handbook:import
+  ./bin/rails db:prepare
+  ./bin/rails handbook:import || echo "Help import failed; the site is starting without it." >&2
 fi
 
 exec "${@}"

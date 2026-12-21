@@ -31,6 +31,34 @@ class Handbook::ImporterTest < ActiveSupport::TestCase
     assert_equal({unchanged: 7}, importer.counts.to_h.transform_keys(&:to_sym))
   end
 
+  def write(dir, name, data) = File.write(File.join(dir, name), data.to_yaml)
+
+  def section_file(body) = {"title" => "S", "pages" => [{"title" => "P", "entries" => [{"title" => "E", "body" => body}]}]}
+
+  test "a change to the file reaches a record nobody edited in the app" do
+    Dir.mktmpdir do |dir|
+      write(dir, "01.yml", section_file("Old"))
+      import(dir)
+      write(dir, "01.yml", section_file("New"))
+
+      assert_equal ["S > P > E"], import(dir).labels(:updated)
+      assert_includes Handbook::Entry.find_by!(title: "E").body.to_s, "New"
+      assert_includes import(dir).labels(:unchanged), "S > P > E"
+    end
+  end
+
+  test "a change to the file doesn't reach a record edited in the app" do
+    Dir.mktmpdir do |dir|
+      write(dir, "01.yml", section_file("Old"))
+      import(dir)
+      Handbook::Entry.find_by!(title: "E").update!(body: "<p>Edited</p>")
+      write(dir, "01.yml", section_file("New"))
+
+      assert_equal ["S > P > E"], import(dir).differences
+      assert_includes Handbook::Entry.find_by!(title: "E").body.to_s, "Edited"
+    end
+  end
+
   test "a record edited in the app is left alone and reported, unless overwrite is set" do
     import
     entry = Handbook::Entry.find_by!(title: "How to sign in")
@@ -99,6 +127,49 @@ class Handbook::ImporterTest < ActiveSupport::TestCase
     assert_equal "basics/signing-in/how-to-sign-in", Handbook::Import.find_by!(record: Handbook::Entry.find_by!(title: "How to sign in")).key
 
     assert_includes import.labels(:unchanged), "Basics > Signing in > How to sign in"
+  end
+
+  test "a key repeated in one import fails rather than losing a record" do
+    Dir.mktmpdir do |dir|
+      write(dir, "01.yml", {"title" => "S", "pages" => [{"title" => "Lists (shelves)"}, {"title" => "Lists shelves"}]})
+
+      error = assert_raises(Handbook::Importer::InvalidFile) { import(dir) }
+      assert_match(%r{duplicate key s/lists-shelves}, error.message)
+    end
+  end
+
+  test "a title that makes no key, or isn't text, fails with the file's name" do
+    Dir.mktmpdir do |dir|
+      write(dir, "01.yml", {"title" => "日本語"})
+      assert_match(/01\.yml: .*empty key/, assert_raises(Handbook::Importer::InvalidFile) { import(dir) }.message)
+
+      write(dir, "01.yml", {"title" => 2024})
+      assert_match(/01\.yml: a section needs a title/, assert_raises(Handbook::Importer::InvalidFile) { import(dir) }.message)
+    end
+  end
+
+  test "adoption skips a record another key already owns" do
+    import
+    Handbook::Page.find_by!(title: "Signing in").update!(title: "Passwords")
+    Dir.mktmpdir do |dir|
+      FileUtils.cp(Dir[File.join(DIR, "*.yml")], dir)
+      data = YAML.safe_load_file(File.join(dir, "01_basics.yml"))
+      data["pages"] << {"title" => "Passwords"}
+      write(dir, "01_basics.yml", data)
+
+      assert_difference "Handbook::Page.count" do
+        import(dir)
+      end
+    end
+  end
+
+  test "deleting a record keeps its import row as a tombstone, without its id" do
+    import
+    entry = Handbook::Entry.find_by!(title: "How to sign in")
+    row = Handbook::Import.find_by!(record: entry)
+    entry.destroy!
+
+    assert_nil row.reload.record_id
   end
 
   test "a bad file names itself and imports nothing" do

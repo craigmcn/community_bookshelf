@@ -36,6 +36,7 @@ class Handbook::MarkdownTest < ActiveSupport::TestCase
 
   test "protocol-relative URLs are refused, since they leave the site" do
     assert_raises(Handbook::Markdown::Unsupported) { html("[x](//evil.example)") }
+    assert_raises(Handbook::Markdown::Unsupported) { html("[x](/\\evil.example)") }
   end
 
   test "anything outside the subset raises rather than importing as stray symbols" do

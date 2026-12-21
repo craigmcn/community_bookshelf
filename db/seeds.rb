@@ -10,8 +10,8 @@ admin_role = Role.find_or_create_by!(name: "admin")
 moderator_role = Role.find_or_create_by!(name: "moderator")
 member_role = Role.find_or_create_by!(name: "member")
 
-# Help is real content every environment needs, unlike the demo data below. The import only
-# adds what's missing, so it never overwrites help edited in the app.
+# Help is real content every environment needs, unlike the demo data below. Deployed servers also
+# import on boot (bin/docker-entrypoint); here it covers bin/setup. It never undoes in-app edits.
 puts "Importing help..."
 Handbook::Importer.new(Rails.root.join("db/help")).call
 

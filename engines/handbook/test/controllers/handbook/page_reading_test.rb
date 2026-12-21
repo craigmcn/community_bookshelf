@@ -97,11 +97,15 @@ class Handbook::PageReadingTest < ActionDispatch::IntegrationTest
     Handbook.config = saved
   end
 
-  test "edit mode shows who can read the page, counting its section's roles" do
-    get handbook.page_path(handbook_pages(:editing_books), edit: 1), headers: {"X-Test-User" => "admin"}
-    assert_select "p", text: "Visible to: Moderator, Admin"
+  test "edit mode shows both the section's and the page's roles, since a reader needs one of each" do
+    page = handbook_pages(:editing_books)
+    page.update!(roles: %w[member])
+
+    get handbook.page_path(page, edit: 1), headers: {"X-Test-User" => "admin"}
+    assert_select ".badge", "Section: Moderator or Admin"
+    assert_select ".badge", "Page: Member"
 
     get handbook.page_path(@page, edit: 1), headers: {"X-Test-User" => "admin"}
-    assert_select "p", text: /Visible to/, count: 0
+    assert_select "p", text: /Visible to:\s+Everyone/
   end
 end

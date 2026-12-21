@@ -24,8 +24,14 @@
   <% end %>
 </div>
 
-<% if edit_mode? && (roles = @page.effective_roles) %>
-  <p class="text-muted">Visible to: <%= roles.any? ? roles.map(&:humanize).join(", ") : "no role (only editors), since the page's and section's roles don't overlap" %></p>
+<%# Both gates, not their overlap: users hold several roles, so a reader needs one from each list %>
+<% if edit_mode? %>
+  <p class="text-muted">
+    Visible to: <%= @page.section.public? && @page.public? ? "Everyone" : "" %>
+    <% {"section" => @page.section.roles, "page" => @page.roles}.reject { |_, roles| roles.empty? }.each do |gate, roles| %>
+      <span class="badge text-bg-light fw-normal"><%= gate.capitalize %>: <%= roles.map(&:humanize).join(" or ") %></span>
+    <% end %>
+  </p>
 <% end %>
 
 <% if @entries.empty? %>

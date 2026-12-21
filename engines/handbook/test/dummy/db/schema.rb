@@ -75,8 +75,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_010000) do
 
   create_table "handbook_imports", force: :cascade do |t|
     t.string "key", null: false
-    t.string "record_type", null: false
-    t.bigint "record_id", null: false
+    t.string "record_type"
+    t.bigint "record_id"
+    t.string "digest"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["key"], name: "index_handbook_imports_on_key", unique: true

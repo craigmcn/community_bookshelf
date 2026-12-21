@@ -1,6 +1,6 @@
 module Handbook
-  # Ties a key from db/help (section/page/entry, from the file's titles or explicit keys) to
-  # the record it imported. record is nil once that record is deleted in the app.
+  # Ties a db/help key to the record it imported. A nil record_id marks one deleted in the app,
+  # so the next import leaves it deleted; digest is the record as last imported.
   class Import < ApplicationRecord
     belongs_to :record, polymorphic: true, optional: true
 
