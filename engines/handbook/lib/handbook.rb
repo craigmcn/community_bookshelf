@@ -1,3 +1,5 @@
 require "handbook/version"
 require "handbook/configuration"
 require "handbook/engine"
+require "handbook/markdown"
+require "handbook/importer"

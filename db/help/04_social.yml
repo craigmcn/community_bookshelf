@@ -1,0 +1,38 @@
+title: Social
+roles: [member]
+pages:
+  - title: Profiles and following
+    entries:
+      - title: Profiles
+        body: |
+          Every member has a profile with their avatar, bio, favorite genres, reading counts, streak, badges, this year's challenge and recent public reviews. Choose a member's name anywhere in the app to open theirs, or choose **My Profile** in your account menu.
+      - title: Following and the feed
+        body: |
+          Choose **Follow** on a member's profile. **Feed** then shows when they add, start, finish or publicly review a book. The feed stays empty until you follow someone.
+  - title: Buddy reads
+    entries:
+      - title: How buddy reads work
+        body: |
+          A buddy read pairs you with one other member to read a book together. Invite them, and once they choose **Accept**, you share a private discussion that only the two of you can see. Each of you still logs the book on your own shelf.
+      - title: Ending a buddy read
+        body: |
+          Either of you can choose **Cancel** while an invite is pending or once it's accepted, and either of you can choose **Mark Completed** once it's accepted. A declined or cancelled buddy read stops accepting new messages.
+  - title: Book clubs
+    entries:
+      - title: How clubs work
+        body: |
+          A club is an open discussion group about one book. Any member can read a club's posts; choose **Join Club** to post. Starting a club joins you to it. Only the club's creator and moderators can edit or delete it.
+      - title: Spoilers
+        body: |
+          Mark a post as a spoiler and it stays hidden from each member until they log the club's book as Finished. You and moderators always see it.
+  - title: Notifications
+    entries:
+      - title: "What you're notified about"
+        body: |
+          You get a notification when someone follows you, comments on your review, posts in a club you belong to, invites you to a buddy read or sends a buddy-read message. The bell in the navigation bar shows how many you haven't read.
+      - title: Reading and clearing notifications
+        body: |
+          Choose a notification to mark it read and go to what it's about. **Mark all as read** clears them all, and **View all notifications** opens the full list. The bell updates when you load a new page.
+      - title: The daily digest email
+        body: |
+          If you have notifications that haven't been emailed yet, you get one digest email a day listing them. Each notification is emailed only once, whether or not you've read it in the app.

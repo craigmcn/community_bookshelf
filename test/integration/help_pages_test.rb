@@ -1,0 +1,95 @@
+require "test_helper"
+
+# Help (the Handbook engine) rendered inside this app's layout, for each kind of visitor
+class HelpPagesTest < ActionDispatch::IntegrationTest
+  setup do
+    section = Handbook::Section.create!(title: "Getting started")
+    @public_page = section.pages.create!(title: "Signing in")
+    @entry = @public_page.entries.create!(title: "How to sign in", body: "<p>Choose <strong>Sign In</strong>.</p>")
+    @member_page = section.pages.create!(title: "My Shelf", roles: %w[member])
+    @admin_page = Handbook::Section.create!(title: "Administration", roles: %w[admin]).pages.create!(title: "Users and roles")
+  end
+
+  test "a signed-out visitor reads public help in the app's layout" do
+    get "/help"
+
+    assert_response :success
+    assert_select "nav.navbar a.navbar-brand[href='/']"
+    assert_select "nav.navbar a[href='/sign_in']", text: /Sign In/
+    assert_select "a[href='#{handbook.page_path(@public_page)}']", "Signing in"
+    assert_select "a", text: "My Shelf", count: 0
+
+    get handbook.page_path(@public_page)
+    assert_select "section##{@entry.anchor} strong", "Sign In"
+    assert_select "link[href*='actiontext']"
+    assert_select "script[src*='rich_text']", count: 0
+  end
+
+  test "a member gets member pages and the signed-in navbar, avatar and notifications included" do
+    user = users(:member)
+    user.avatar.attach(io: file_fixture("avatar.png").open, filename: "avatar.png", content_type: "image/png")
+    sign_in_as user
+
+    get handbook.page_path(@member_page)
+
+    assert_response :success
+    assert_select "a[href='/readings']", "My Shelf"
+    assert_select "a[aria-label^='Notifications']"
+    assert_select "nav.navbar img[src*='avatar.png']"
+    assert_select "a", text: "Edit Help", count: 0
+    get handbook.page_path(@admin_page)
+    assert_response :not_found
+  end
+
+  test "staff hold the member role too, so a moderator sees member pages" do
+    sign_in_as users(:moderator)
+
+    get handbook.page_path(@member_page)
+
+    assert_response :success
+  end
+
+  test "only an admin gets the Edit Help link, on help pages and app pages alike" do
+    sign_in_as users(:admin)
+
+    get "/books"
+    assert_select "a[href='#{handbook.sections_path}']", text: /Edit Help/
+    get handbook.page_path(@admin_page)
+    assert_select "a[href='#{handbook.sections_path}']", text: /Edit Help/
+  end
+
+  test "every page links to help" do
+    get "/books"
+
+    assert_select "nav.navbar a[href='#{handbook.root_path}']", text: /Help/
+  end
+
+  test "the entry editor loads Trix and the Action Text styles" do
+    sign_in_as users(:admin)
+
+    get handbook.edit_entry_path(@entry)
+
+    assert_response :success
+    assert_select "script[src*='rich_text'][type=module]"
+    assert_select "link[href*='actiontext']"
+    assert_select "trix-editor"
+  end
+
+  test "an admin edits an entry and lands on the page in edit mode" do
+    sign_in_as users(:admin)
+
+    patch handbook.entry_path(@entry), params: {entry: {title: "Signing in", body: "<p>Edited</p>"}}
+
+    assert_redirected_to handbook.page_path(@public_page, edit: 1, anchor: @entry.anchor)
+    follow_redirect!
+    assert_select ".alert", text: /Entry saved/
+  end
+
+  test "the JSON is filtered the same way" do
+    get handbook.root_path, headers: {"Accept" => "application/json"}
+
+    titles = response.parsed_body["sections"].flat_map { it["pages"].pluck("title") }
+    assert_includes titles, "Signing in"
+    assert_empty titles & ["My Shelf", "Users and roles"]
+  end
+end

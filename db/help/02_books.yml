@@ -1,0 +1,33 @@
+title: Books
+pages:
+  - title: Browsing books
+    entries:
+      - title: How to find a book
+        body: |
+          **Books** lists the whole catalog, 20 at a time. Search by title or author, and sort by title, author, recently added or publication date. To filter, choose a tag in one of the **Browse by** rows.
+      - title: "Genre, mood and pace tags"
+        body: |
+          Books carry three kinds of tag: genre (such as "fantasy"), mood (such as "dark") and pace (such as "fast-paced"). Choose a tag on a book's page or in the catalog to see every book that has it.
+      - title: What a book page shows
+        body: |
+          A book page shows the cover, author, ISBN, page count, publish date, series, description, subjects and tags. It also shows **Similar Books**, which share the most tags with it. If you're signed in, it also shows **Your Readings of This Book**.
+      - title: Community Readings
+        body: |
+          The **Community Readings** table on a book page shows what every member has logged for it: reader, status, rating, format and review. A private review shows as "Review is private". If you're signed in, choose a review to open it, where you can like it or comment on it.
+  - title: Series
+    entries:
+      - title: How series work
+        body: |
+          **Series** lists every book series. A series page lists its books in reading order, and a book's page names its series and its place in that order.
+  - title: Adding a book
+    roles: [member]
+    entries:
+      - title: How to add a book to the catalog
+        body: |
+          Search **Books** first to check it isn't already there. If it isn't, choose **Add a Book** and type the title or author under **Search for a Book**. Pick the right result, and the title, author, cover and description fill in from Open Library. Add genre, mood and pace tags (comma-separated), then save.
+      - title: "If the search doesn't find your book"
+        body: |
+          Try fewer words, such as the title only or the author's surname. Books come from Open Library's search, so a book it doesn't list can't be added yet.
+      - title: Who can change a book
+        body: |
+          Any member can add a book, but only moderators and admins can edit or delete one, including one you added. If a book's details are wrong, ask a moderator.

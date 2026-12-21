@@ -1,5 +1,9 @@
 Handbook::Engine.routes.draw do
-  # Editor routes (H2). Reading pages (pages#show), search, contexts and votes come in H3 onwards.
+  # Reading help: public, filtered by the visitor's roles. HTML and JSON alike.
+  root "home#index"
+  resources :pages, only: [:show]
+
+  # Editing help: editors only (H2)
   resources :sections, except: [:show] do
     patch :move, on: :member
     resources :pages, only: [:new, :create]

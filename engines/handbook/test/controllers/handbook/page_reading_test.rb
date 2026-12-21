@@ -1,0 +1,83 @@
+require "test_helper"
+
+# pages#show: public, role-filtered, with an edit mode for editors
+class Handbook::PageReadingTest < ActionDispatch::IntegrationTest
+  setup do
+    @page = handbook_pages(:signing_in)
+    handbook_entries(:sign_in).update!(body: "<p>Choose <strong>Sign In</strong>.</p>")
+  end
+
+  test "a signed-out visitor reads a public page, with an anchor per entry" do
+    get handbook.page_path(@page)
+
+    assert_response :success
+    assert_select "h1", @page.title
+    entry = handbook_entries(:sign_in)
+    assert_select "section##{entry.anchor} h2", entry.title
+    assert_select "section##{entry.anchor} strong", "Sign In"
+    assert_select "nav[aria-label='On this page'] a[href='##{entry.anchor}']", entry.title
+    assert_select "a", text: "Edit mode", count: 0
+  end
+
+  test "the slug in the URL doesn't have to match the title" do
+    get handbook.page_path("#{@page.id}-an-old-title")
+
+    assert_response :success
+  end
+
+  test "a page the visitor's roles don't cover is not found, signed out or in" do
+    get handbook.page_path(handbook_pages(:shelf))
+    assert_response :not_found
+
+    get handbook.page_path(handbook_pages(:shelf)), headers: {"X-Test-User" => "moderator"}
+    assert_response :not_found
+
+    get handbook.page_path(handbook_pages(:shelf)), headers: {"X-Test-User" => "member"}
+    assert_response :success
+  end
+
+  test "a public page in a restricted section is not found for someone outside it" do
+    get handbook.page_path(handbook_pages(:editing_books)), headers: {"X-Test-User" => "member"}
+
+    assert_response :not_found
+  end
+
+  test "edit mode is only for editors, and adds the edit links" do
+    get handbook.page_path(@page, edit: 1), headers: {"X-Test-User" => "moderator"}
+    assert_select "a[href='#{handbook.edit_entry_path(handbook_entries(:sign_in))}']", count: 0
+
+    get handbook.page_path(@page), headers: {"X-Test-User" => "admin"}
+    assert_select "a[href=?]", handbook.page_path(@page, edit: 1), text: "Edit mode"
+    assert_select "a[href='#{handbook.edit_entry_path(handbook_entries(:sign_in))}']", count: 0
+
+    get handbook.page_path(@page, edit: 1), headers: {"X-Test-User" => "admin"}
+    assert_select "a[href='#{handbook.edit_entry_path(handbook_entries(:sign_in))}']"
+    assert_select "a[href='#{handbook.new_page_entry_path(@page)}']", "Add an Entry"
+    assert_select "a[href='#{handbook.page_path(@page)}']", "Done editing"
+  end
+
+  test "an editor can read a restricted page" do
+    get handbook.page_path(handbook_pages(:editing_books)), headers: {"X-Test-User" => "admin"}
+
+    assert_response :success
+  end
+
+  test "the JSON has the page, its section and each entry's rendered body" do
+    get handbook.page_path(@page, format: :json)
+
+    body = response.parsed_body
+    assert_equal [@page.id, @page.title, false], body.values_at("id", "title", "can_edit")
+    assert_equal "Getting started", body.dig("section", "title")
+    assert_equal ["How to create an account", "How to sign in and out"], body["entries"].pluck("title")
+    entry = body["entries"].last
+    assert_equal "entry-#{handbook_entries(:sign_in).id}", entry["anchor"]
+    assert_includes entry["body_html"], "<strong>Sign In</strong>"
+    assert_equal "", body["entries"].first["body_html"]
+  end
+
+  test "the JSON for a hidden page is a 404 too" do
+    get handbook.page_path(handbook_pages(:shelf), format: :json)
+
+    assert_response :not_found
+  end
+end

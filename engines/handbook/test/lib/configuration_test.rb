@@ -86,4 +86,12 @@ class Handbook::ConfigurationTest < ActiveSupport::TestCase
 
     assert Handbook.config.editor?(Object.new)
   end
+
+  test "layout defaults to the engine's own and takes a host layout name" do
+    assert_equal "handbook/application", @config.layout
+
+    @config.layout = "application"
+    assert_equal "application", @config.layout
+    assert_raises(ArgumentError) { @config.layout = nil }
+  end
 end

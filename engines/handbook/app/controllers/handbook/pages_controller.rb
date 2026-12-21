@@ -2,7 +2,20 @@ module Handbook
   class PagesController < ApplicationController
     include Concerns::Editing
 
+    # Reading a page is public; every other action here edits
+    skip_before_action :require_help_editor!, only: :show
     before_action :set_page, only: [:edit, :update, :destroy, :move]
+
+    # A page the visitor's roles can't see is a 404, so its title doesn't leak
+    def show
+      @page = visible_pages.includes(:section).find(params[:id])
+      @entries = @page.entries.with_rich_text_body.to_a
+
+      respond_to do |format|
+        format.html
+        format.json { render json: page_json }
+      end
+    end
 
     def new
       @page = Section.find(params[:section_id]).pages.build
@@ -11,7 +24,7 @@ module Handbook
     def create
       @page = Section.find(params[:section_id]).pages.build(params.expect(page: [:title, roles: []]))
       if @page.save
-        redirect_to sections_path(anchor: dom_id(@page)), notice: "Page added."
+        redirect_to page_path(@page, edit: 1), notice: "Page added."
       else
         render :new, status: :unprocessable_content
       end
@@ -23,7 +36,7 @@ module Handbook
     # section_id moves a page to another section, where it goes last; create takes it from the URL
     def update
       if @page.update(params.expect(page: [:title, :section_id, roles: []]))
-        redirect_to sections_path(anchor: dom_id(@page)), notice: "Page saved."
+        redirect_to page_path(@page, edit: 1), notice: "Page saved."
       else
         render :edit, status: :unprocessable_content
       end
@@ -39,5 +52,18 @@ module Handbook
     private
 
     def set_page = @page = Page.find(params[:id])
+
+    def page_json
+      {
+        id: @page.id,
+        title: @page.title,
+        path: page_path(@page),
+        can_edit: help_editor?,
+        section: {id: @page.section.id, title: @page.section.title},
+        entries: @entries.map do |entry|
+          {id: entry.id, title: entry.title, anchor: entry.anchor, body_html: entry.rich_text_body.to_s}
+        end
+      }
+    end
   end
 end

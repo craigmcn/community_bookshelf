@@ -4,6 +4,7 @@ module Handbook
 
     before_action :set_entry, only: [:edit, :update, :destroy, :move]
 
+    # Content changes land on the page in edit mode, where the result shows; moves stay in the outline
     def new
       @entry = Page.find(params[:page_id]).entries.build
     end
@@ -11,7 +12,7 @@ module Handbook
     def create
       @entry = Page.find(params[:page_id]).entries.build(entry_params)
       if @entry.save
-        redirect_to sections_path(anchor: dom_id(@entry)), notice: "Entry added."
+        redirect_to page_path(@entry.page, edit: 1, anchor: @entry.anchor), notice: "Entry added."
       else
         render :new, status: :unprocessable_content
       end
@@ -22,7 +23,7 @@ module Handbook
 
     def update
       if @entry.update(entry_params)
-        redirect_to sections_path(anchor: dom_id(@entry)), notice: "Entry saved."
+        redirect_to page_path(@entry.page, edit: 1, anchor: @entry.anchor), notice: "Entry saved."
       else
         render :edit, status: :unprocessable_content
       end
@@ -30,7 +31,7 @@ module Handbook
 
     def destroy
       @entry.destroy!
-      redirect_to sections_path(anchor: dom_id(@entry.page)), notice: "Entry deleted."
+      redirect_to page_path(@entry.page, edit: 1), notice: "Entry deleted."
     end
 
     def move = move_record(@entry, anchor: dom_id(@entry))

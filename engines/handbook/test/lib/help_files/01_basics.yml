@@ -1,0 +1,15 @@
+title: Basics
+pages:
+  - title: Signing in
+    entries:
+      - title: How to sign in
+        body: |
+          Choose **Sign In**, then enter your `email`.
+
+          - One
+          - Two
+  - title: For moderators
+    roles: [moderator]
+    entries:
+      - title: Moderating
+        body: See [the queue](/admin/readings).

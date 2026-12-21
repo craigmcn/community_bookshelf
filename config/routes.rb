@@ -1,4 +1,6 @@
 Rails.application.routes.draw do
+  mount Handbook::Engine => "/help"
+
   resources :readings do
     resource :review_like, only: [:create, :destroy]
     resources :review_comments, only: [:create, :destroy]

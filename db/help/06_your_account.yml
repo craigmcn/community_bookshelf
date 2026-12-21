@@ -1,0 +1,22 @@
+title: Your account
+roles: [member]
+pages:
+  - title: Account settings
+    entries:
+      - title: "Your name, bio and avatar"
+        body: |
+          Open **My Account** from your account menu. Your display name replaces your email address wherever others see your activity; leave it blank to show your email. An avatar can be a PNG, JPEG or WEBP image up to 5MB.
+      - title: Favorite genres
+        body: |
+          Enter favorite genres as a comma-separated list, like the genre tags on a book. They appear on your profile.
+      - title: Deleting your account
+        body: |
+          **Delete my account**, at the bottom of My Account, permanently deletes your readings, reviews, lists and everything else that's yours, after you re-enter your password. Books you added and clubs you started stay, credited to "Deleted user". This can't be undone. If you're the only admin, make someone else an admin first.
+  - title: API tokens
+    entries:
+      - title: What API tokens are for
+        body: |
+          An API token lets a script read or change your books and readings through the API, with the same permissions you have on the website. See the API Guide for how to use one.
+      - title: How to create and revoke a token
+        body: |
+          On My Account, choose **Manage** next to API Access, then create a token with a name, the scopes it needs and an expiry. The token is shown only once, so copy it straight away. Choose **Revoke** to stop a token working.

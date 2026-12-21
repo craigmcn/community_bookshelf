@@ -24,7 +24,7 @@ class Handbook::PagesControllerTest < ActionDispatch::IntegrationTest
     page = handbook_pages(:passwords)
     patch handbook.page_path(page), params: {page: {title: page.title, section_id: handbook_sections(:moderating).id}}, headers: EDITOR
 
-    assert_redirected_to handbook.sections_path(anchor: "page_#{page.id}")
+    assert_redirected_to handbook.page_path(page, edit: 1)
     assert_equal [handbook_sections(:moderating), 2], [page.reload.section, page.position]
   end
 
@@ -40,7 +40,7 @@ class Handbook::PagesControllerTest < ActionDispatch::IntegrationTest
     patch handbook.page_path(page), params: {page: {title: page.title, section_id: 0}}, headers: EDITOR
 
     assert_response :unprocessable_content
-    assert_select "a[href='#{handbook.sections_path(anchor: "page_#{page.id}")}']", "Cancel"
+    assert_select "a[href=?]", handbook.page_path(page, edit: 1), text: "Cancel"
   end
 
   test "a page without a title is shown again with the error" do

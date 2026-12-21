@@ -1,0 +1,19 @@
+title: Goals and stats
+roles: [member]
+pages:
+  - title: "Challenges, streaks and badges"
+    entries:
+      - title: Reading challenges
+        body: |
+          Set a goal of how many books to finish in a year, one challenge per year, and change it whenever you like. A book counts when you mark it Finished with a finish date in that year. Progress shows on **Reading Challenges**, your account page and your profile.
+      - title: Reading streaks
+        body: |
+          Your streak counts the books you've finished in a row with no more than 30 days between finishes. If your last finish was more than 30 days ago, the streak starts again from zero.
+      - title: Badges
+        body: |
+          Badges are awarded automatically for finishing books, writing reviews, building a streak and completing a challenge, in several tiers each. Once earned, a badge is yours for good. Your account page and your profile show the badges you've earned.
+  - title: My Stats
+    entries:
+      - title: What My Stats shows
+        body: |
+          **My Stats** charts your finished books. **Genre Breakdown** counts their genre tags, **Reading Pace** shows books finished per month and **Pages Read Over Time** shows pages per month, the last two over the past 12 months. A chart shows a prompt instead until you have the data it needs, such as a finished book with a finish date.

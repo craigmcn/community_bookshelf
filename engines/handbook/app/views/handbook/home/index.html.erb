@@ -1,0 +1,29 @@
+<% content_for :title, "Help" %>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <h1 class="mb-0">Help</h1>
+  <% if help_editor? %>
+    <%= link_to "Edit help", sections_path, class: "btn btn-outline-secondary" %>
+  <% end %>
+</div>
+
+<% if @sections.empty? %>
+  <p class="text-muted">No help pages yet.</p>
+<% end %>
+
+<div class="row row-cols-1 row-cols-md-2 g-4">
+  <% @sections.each do |section| %>
+    <div class="col">
+      <section class="card h-100" aria-labelledby="<%= dom_id(section, :title) %>">
+        <div class="card-body">
+          <h2 class="h5 card-title" id="<%= dom_id(section, :title) %>"><%= section.title %></h2>
+          <ul class="list-unstyled mb-0">
+            <% @pages_by_section[section.id].each do |page| %>
+              <li class="py-1"><%= link_to page.title, page_path(page) %></li>
+            <% end %>
+          </ul>
+        </div>
+      </section>
+    </div>
+  <% end %>
+</div>

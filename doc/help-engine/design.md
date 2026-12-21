@@ -78,8 +78,8 @@ Routes, mounted at `/help`:
 
 | Route | Purpose |
 | --- | --- |
-| `GET /` | home: top lists and search |
-| `GET /pages/:id-slug` | page with entries and anchors |
+| `GET /` | home: sections and their pages (H3); top lists and search later. JSON with `Accept: application/json` |
+| `GET /pages/:id-slug` | page with entries and anchors; `.json` for the same data, entry bodies as rendered HTML |
 | `GET /pages/:id-slug/panel` | same content in a Turbo Frame for offcanvas or modal |
 | `POST /pages/:id/votes` | record or change a helpfulness vote |
 | `GET /search?q=` | search, filtered by the user’s roles |

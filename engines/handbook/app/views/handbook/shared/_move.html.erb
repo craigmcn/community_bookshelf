@@ -1,7 +1,8 @@
-<%# Visible text plus a hidden label, so the accessible name starts with what sighted users read %>
-<div class="btn-group btn-group-sm" role="group" aria-label="Reorder <%= label %>">
+<%# Visible text plus a hidden label, so the accessible name starts with what sighted users read.
+    btn-sm on each button, since btn-group-sm doesn't reach buttons wrapped in a form. %>
+<div class="btn-group" role="group" aria-label="Reorder <%= label %>">
   <% %w[up down].each do |direction| %>
-    <%= button_to path, params: {direction: direction}, method: :patch, class: "btn btn-outline-secondary", form_class: "d-inline" do %>
+    <%= button_to path, params: {direction: direction}, method: :patch, class: "btn btn-sm btn-outline-secondary", form_class: "d-inline" do %>
       Move <%= direction %><span class="visually-hidden">: <%= label %></span>
     <% end %>
   <% end %>
