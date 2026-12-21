@@ -172,6 +172,44 @@ class Handbook::ImporterTest < ActiveSupport::TestCase
     assert_nil row.reload.record_id
   end
 
+  def page_with_contexts(contexts) = {"title" => "S", "pages" => [{"title" => "P", "contexts" => contexts}]}
+
+  test "contexts take their route from the host, or keep the pattern alone where it has none" do
+    Dir.mktmpdir do |dir|
+      write(dir, "01.yml", page_with_contexts(["/books/:id", "/spa-only/:id"]))
+      import(dir)
+
+      contexts = Handbook::Page.find_by!(title: "P").contexts.order(:pattern).pluck(:pattern, :controller_path, :action_name)
+      assert_equal [["/books/:id", "books", "show"], ["/spa-only/:id", nil, nil]], contexts
+    end
+  end
+
+  test "a context removed in the app stays removed" do
+    Dir.mktmpdir do |dir|
+      write(dir, "01.yml", page_with_contexts(["/books"]))
+      import(dir)
+      Handbook::Context.find_by!(pattern: "/books").destroy!
+
+      assert_no_difference("Handbook::Context.count") { import(dir) }
+    end
+  end
+
+  test "contexts must be distinct paths" do
+    Dir.mktmpdir do |dir|
+      write(dir, "01.yml", page_with_contexts(["/books", "/books/"]))
+      assert_match(/duplicate context \/books/, assert_raises(Handbook::Importer::InvalidFile) { import(dir) }.message)
+
+      write(dir, "01.yml", page_with_contexts(["books"]))
+      assert_match(/"books" isn't a path/, assert_raises(Handbook::Importer::InvalidFile) { import(dir) }.message)
+
+      write(dir, "01.yml", page_with_contexts("/books"))
+      assert_match(/contexts must be a list/, assert_raises(Handbook::Importer::InvalidFile) { import(dir) }.message)
+
+      write(dir, "01.yml", page_with_contexts(nil))
+      assert_nothing_raised { import(dir) }
+    end
+  end
+
   test "a bad file names itself and imports nothing" do
     Dir.mktmpdir do |dir|
       File.write(File.join(dir, "01.yml"), {"title" => "Fine"}.to_yaml)

@@ -1,6 +1,7 @@
 title: Getting started
 pages:
   - title: Signing up and signing in
+    contexts: ["/sign_up", "/users/new", "/sign_in", "/session/new"]
     entries:
       - title: How to create an account
         body: |
@@ -15,6 +16,7 @@ pages:
         body: |
           No, not to browse. Anyone can look through the books and series. You need to sign in to log readings, write reviews, keep lists or use the social features.
   - title: Recovering your password
+    contexts: ["/passwords/new", "/users/:id/password/edit", "/passwords/:id/edit"]
     entries:
       - title: How to reset your password
         body: |

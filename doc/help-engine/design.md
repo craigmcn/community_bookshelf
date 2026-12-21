@@ -110,7 +110,9 @@ end
 - `count_views` removes the show, edit, show inflation: editors and bots are never counted.
 - Layout and styling come from the host app; Bootstrap classes are used but kept in overridable partials.
 
-A helper in the host layout, `help_link_for_current_page`, calls the context resolver with the current request path, finds the best matching pattern and renders a link, offcanvas trigger or modal trigger. No match renders nothing.
+A helper in the host layout, `help_link_for_current_page`, calls the context resolver with the current request and renders the help pages written for it. As built (H4), it renders a dropdown of those pages, or a plain link to the help home when there are none, so Help never disappears from the navbar. H5 swaps the dropdown for the offcanvas panel.
+
+A context with a route matches on its controller and action, so `/books/:id` can't claim `/books/new` just because the pattern fits. A context whose pattern no route recognizes (an SPA-only page, say) matches by pattern, and the one with the most literal segments wins.
 
 Two behaviours follow from how the apps use help:
 

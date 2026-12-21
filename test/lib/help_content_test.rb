@@ -13,6 +13,13 @@ class HelpContentTest < ActiveSupport::TestCase
     assert_equal [0, 0, 0], again.counts.values_at(:created, :updated, :differs)
   end
 
+  test "every shipped context is a page of this app" do
+    Handbook::Importer.new(Rails.root.join("db/help")).call
+
+    assert Handbook::Context.count >= Handbook::Page.count
+    assert_empty Handbook::Context.where(controller_path: nil).pluck(:pattern)
+  end
+
   test "pages restricted to staff sit in staff-only sections" do
     Handbook::Importer.new(Rails.root.join("db/help")).call
 

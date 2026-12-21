@@ -2,11 +2,13 @@ title: Administration
 roles: [admin]
 pages:
   - title: The admin dashboard
+    contexts: ["/admin"]
     entries:
       - title: What the dashboard shows
         body: |
           **Dashboard**, in the Admin menu, shows the total users, books and readings, the five most-read books, and charts of new users, books added and readings logged per month over the past year.
   - title: Users and roles
+    contexts: ["/admin/users", "/admin/users/:id/edit"]
     entries:
       - title: "How to change a user's roles"
         body: |
@@ -18,6 +20,7 @@ pages:
         body: |
           The only admin can't remove their own admin role or delete their own account, because no one could reach the admin pages afterward. Make another user an admin first.
   - title: The audit log
+    contexts: ["/admin/audit_logs"]
     entries:
       - title: What the audit log records
         body: |

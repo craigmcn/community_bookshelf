@@ -5,6 +5,9 @@ class ApplicationController < ActionController::Base
   include AuditsModeratorActions
   include SearchQuery
 
+  # help_link_for_current_page, for the navbar's Help menu
+  helper Handbook::ContextHelper
+
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.
   allow_browser versions: :modern
 

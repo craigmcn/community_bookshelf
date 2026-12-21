@@ -2,6 +2,7 @@ title: Goals and stats
 roles: [member]
 pages:
   - title: "Challenges, streaks and badges"
+    contexts: ["/reading_challenges", "/reading_challenges/new", "/reading_challenges/:id/edit"]
     entries:
       - title: Reading challenges
         body: |
@@ -13,6 +14,7 @@ pages:
         body: |
           Badges are awarded automatically for finishing books, writing reviews, building a streak and completing a challenge, in several tiers each. Once earned, a badge is yours for good. Your account page and your profile show the badges you've earned.
   - title: My Stats
+    contexts: ["/stats"]
     entries:
       - title: What My Stats shows
         body: |

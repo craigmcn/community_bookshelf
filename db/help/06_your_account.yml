@@ -2,6 +2,7 @@ title: Your account
 roles: [member]
 pages:
   - title: Account settings
+    contexts: ["/account/edit"]
     entries:
       - title: "Your name, bio and avatar"
         body: |
@@ -13,6 +14,7 @@ pages:
         body: |
           **Delete my account**, at the bottom of My Account, permanently deletes your readings, reviews, lists and everything else that's yours, after you re-enter your password. Books you added and clubs you started stay, credited to "Deleted user". This can't be undone. If you're the only admin, make someone else an admin first.
   - title: API tokens
+    contexts: ["/api_tokens", "/api_tokens/new"]
     entries:
       - title: What API tokens are for
         body: |
