@@ -106,22 +106,26 @@ class HelpPagesTest < ActionDispatch::IntegrationTest
     assert_includes response.headers["Vary"].to_s, "Accept"
   end
 
-  test "the navbar's Help lists the pages written for the page being shown" do
+  test "the navbar's Help opens a panel of the pages written for the page being shown" do
     @public_page.contexts.create!(pattern: "/books/:id", controller_path: "books", action_name: "show")
     @member_page.contexts.create!(pattern: "/readings", controller_path: "readings", action_name: "index")
     sign_in_as users(:member)
 
     get book_path(books(:one))
     assert_select "a[aria-label='Help for this page (1 page)']"
-    assert_select ".dropdown-menu a[href='#{handbook.page_path(@public_page)}']", "Signing in"
+    assert_select "a[data-bs-target='#handbook-help-panel'][href='#{handbook.page_path(@public_page)}']"
+    # After the footer, not inside the navbar, whose navbar-expand styles would show it inline
+    assert_select "nav.navbar #handbook-help-panel", count: 0
+    assert_select "body > #handbook-help-panel[data-handbook-panel-src-value='#{handbook.panel_page_path(@public_page)}']"
 
     # The root route is the shelf, so its help is the shelf's
     get "/"
-    assert_select ".dropdown-menu a[href='#{handbook.page_path(@member_page)}']", "My Shelf"
+    assert_select "#handbook-help-panel[data-handbook-panel-src-value='#{handbook.panel_page_path(@member_page)}']"
 
     get "/stats"
     assert_select "a.nav-link[title='Help'][href='#{handbook.root_path}']"
     assert_select "a[aria-label^='Help for this page']", count: 0
+    assert_select "#handbook-help-panel", count: 0
   end
 
   test "a signed-out visitor isn't offered help they can't read" do
@@ -129,6 +133,7 @@ class HelpPagesTest < ActionDispatch::IntegrationTest
 
     get books_path
     assert_select "a[aria-label^='Help for this page']", count: 0
+    assert_select "#handbook-help-panel", count: 0
     assert_select "a.nav-link[title='Help'][href='#{handbook.root_path}']"
   end
 end

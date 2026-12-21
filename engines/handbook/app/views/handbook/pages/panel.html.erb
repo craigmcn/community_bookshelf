@@ -1,0 +1,15 @@
+<%# Links inside go to the whole window (target="_top"): help text links to app pages %>
+<turbo-frame id="handbook_panel_page" target="_top">
+  <%= render "handbook/shared/rich_text_styles" %>
+  <h3 class="h5"><%= @page.title %></h3>
+  <% if @entries.empty? %>
+    <p class="text-body-secondary">This page has no entries yet.</p>
+  <% end %>
+  <% @entries.each do |entry| %>
+    <section class="mb-3" aria-labelledby="panel-<%= entry.anchor %>">
+      <h4 class="h6" id="panel-<%= entry.anchor %>"><%= entry.title %></h4>
+      <%= entry.rich_text_body %>
+    </section>
+  <% end %>
+  <p class="mb-0"><%= link_to "Open this page in Help", page_path(@page) %></p>
+</turbo-frame>

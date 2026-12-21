@@ -70,7 +70,8 @@ A catch-all route (`get "*path", to: "spa#index"`) recognizes every path, so eve
 store that one action and show on every page. The engine can't skip such a route yet, so a host
 with one needs that option added first.
 
-Put the help link in your navbar by adding the helper to your controllers and calling it:
+Put the help link in your navbar, and the panel it opens at the end of the body (an offcanvas
+inside a `navbar-expand` navbar renders inline), by adding the helper to your controllers:
 
 ```ruby
 class ApplicationController < ActionController::Base
@@ -80,10 +81,25 @@ end
 
 ```erb
 <ul class="navbar-nav"><%= help_link_for_current_page %></ul>
+...
+<%= help_panel_for_current_page %>
+</body>
 ```
 
-It renders `handbook/shared/_help_link` with the `pages` the visitor may read: a dropdown when
-there are any, or a link to the help home. Override the partial to change it.
+`help_link_for_current_page` renders `handbook/shared/_help_link` with the `pages` the visitor may
+read: a link that opens the panel when there are any (its `href` is the first page, for visitors
+without JavaScript), or a link to the help home. `help_panel_for_current_page` renders
+`handbook/shared/_help_panel`, a Bootstrap offcanvas that lists the pages and loads each one into
+a Turbo Frame from `/pages/:id/panel`. Override either partial to change it.
+
+The panel needs Bootstrap's JavaScript, Turbo and the engine's Stimulus controller, registered as
+`handbook-panel`. With esbuild, re-export it from your controllers folder:
+
+```js
+// app/javascript/controllers/handbook_panel_controller.js
+export { default } from "<path to the engine>/app/javascript/handbook/panel_controller"
+```
+
 `GET /context?url=/books/1` answers the same question in HTML, or JSON
 (`{"pages": [{"id", "title", "path"}]}`).
 

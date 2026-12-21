@@ -1,17 +1,10 @@
 <%# A Bootstrap navbar item, labelled in text. Override it in the host (app/views/handbook/shared/)
-    for other markup, such as an icon. %>
+    for other markup, such as an icon. Without JavaScript the link opens the first page. %>
 <% if pages.any? %>
-  <li class="nav-item dropdown">
-    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"
-       aria-label="Help for this page (<%= pluralize(pages.size, "page") %>)">Help</a>
-    <ul class="dropdown-menu dropdown-menu-end">
-      <li><h6 class="dropdown-header">Help for this page</h6></li>
-      <% pages.each do |page| %>
-        <li><%= link_to page.title, handbook.page_path(page), class: "dropdown-item" %></li>
-      <% end %>
-      <li><hr class="dropdown-divider"></li>
-      <li><%= link_to "All help", handbook.root_path, class: "dropdown-item" %></li>
-    </ul>
+  <li class="nav-item">
+    <%= link_to "Help", handbook.page_path(pages.first), class: "nav-link",
+          aria: {controls: "handbook-help-panel", label: "Help for this page (#{pluralize(pages.size, "page")})"},
+          data: {bs_toggle: "offcanvas", bs_target: "#handbook-help-panel"} %>
   </li>
 <% else %>
   <li class="nav-item">

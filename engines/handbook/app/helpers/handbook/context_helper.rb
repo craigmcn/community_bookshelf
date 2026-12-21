@@ -12,9 +12,14 @@ module Handbook
       ).to_a
     end
 
-    # A navbar item: a menu of this page's help when there is some, else a link to all help
+    # A navbar item: it opens the help panel when this page has help, else links to all help
     def help_link_for_current_page
       render "handbook/shared/help_link", pages: help_pages_for_current_page
+    end
+
+    # The panel itself, for the end of the body: an offcanvas inside the navbar would render inline
+    def help_panel_for_current_page
+      render "handbook/shared/help_panel", pages: help_pages_for_current_page
     end
   end
 end

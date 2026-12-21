@@ -108,4 +108,27 @@ class Handbook::PageReadingTest < ActionDispatch::IntegrationTest
     get handbook.page_path(@page, edit: 1), headers: {"X-Test-User" => "admin"}
     assert_select "p", text: /Visible to:\s+Everyone/
   end
+
+  test "the panel serves a page's entries in its Turbo Frame, without the layout" do
+    get handbook.panel_page_path(@page), headers: {"Turbo-Frame" => "handbook_panel_page"}
+
+    assert_response :success
+    assert_no_match(/<html/, response.body)
+    assert_select "turbo-frame#handbook_panel_page[target='_top']" do
+      assert_select "h3", @page.title
+      assert_select "h4", handbook_entries(:sign_in).title
+      assert_select "strong", "Sign In"
+      assert_select "a[href='#{handbook.page_path(@page)}']", "Open this page in Help"
+    end
+  end
+
+  test "the panel opened outside a frame is the page, and a hidden page is not found" do
+    get handbook.panel_page_path(@page)
+    assert_redirected_to handbook.page_path(@page)
+
+    get handbook.panel_page_path(handbook_pages(:shelf)), headers: {"Turbo-Frame" => "handbook_panel_page"}
+    assert_response :not_found
+    get handbook.panel_page_path(handbook_pages(:shelf)), headers: {"Turbo-Frame" => "handbook_panel_page", "X-Test-User" => "member"}
+    assert_response :success
+  end
 end

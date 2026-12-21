@@ -10,5 +10,8 @@ application.register("auto-submit", AutoSubmitController)
 import BookSearchController from "./book_search_controller"
 application.register("book-search", BookSearchController)
 
+import HandbookPanelController from "./handbook_panel_controller"
+application.register("handbook-panel", HandbookPanelController)
+
 import PaginationNavController from "./pagination_nav_controller"
 application.register("pagination-nav", PaginationNavController)

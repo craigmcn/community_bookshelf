@@ -3,7 +3,7 @@ module Handbook
     include Concerns::Editing
 
     # Reading a page is public; every other action here edits
-    skip_before_action :require_help_editor!, only: :show
+    skip_before_action :require_help_editor!, only: [:show, :panel]
     before_action :set_page, only: [:edit, :update, :destroy, :move]
 
     # A page the visitor's roles can't see is a 404, so its title doesn't leak
@@ -17,6 +17,18 @@ module Handbook
         format.html
         format.json { render json: page_json }
       end
+    end
+
+    # The page's entries for the help panel's Turbo Frame; opened any other way, the page itself
+    def panel
+      # The header, not turbo-rails' helper, which the engine doesn't depend on
+      return redirect_to(page_path(params[:id])) if request.headers["Turbo-Frame"].blank?
+
+      @page = visible_pages.find_by(id: params[:id].to_i)
+      return head(:not_found) unless @page
+
+      @entries = @page.entries.with_rich_text_body.to_a
+      render layout: false
     end
 
     def new
