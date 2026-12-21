@@ -13,6 +13,16 @@ class Handbook::SectionsControllerTest < ActionDispatch::IntegrationTest
     assert_select "li", /How to sign in and out/
   end
 
+  test "the outline's buttons name what they act on, since every row repeats them" do
+    get handbook.sections_path, headers: EDITOR
+
+    assert_select "a[href='#{handbook.edit_section_path(handbook_sections(:getting_started))}']", "Edit: Getting started"
+    assert_select "a[href='#{handbook.new_section_page_path(handbook_sections(:getting_started))}']", "Add a Page to Getting started"
+    assert_select "a[href='#{handbook.edit_page_path(handbook_pages(:signing_in))}']", /Edit: Signing/
+    assert_select "a[href='#{handbook.new_page_entry_path(handbook_pages(:signing_in))}']", /Add an Entry to Signing/
+    assert_select "a[href='#{handbook.edit_entry_path(handbook_entries(:sign_in))}']", "Edit: How to sign in and out"
+  end
+
   test "an editor adds a section, with roles from the form's checkboxes" do
     assert_difference "Handbook::Section.count" do
       post handbook.sections_path, params: {section: {title: "Administration", roles: ["", "admin"]}}, headers: EDITOR

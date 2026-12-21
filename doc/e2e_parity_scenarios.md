@@ -62,6 +62,10 @@ an issue in each).
 - member answers whether a help page was helpful from the panel
 - member leaving a page while its help panel opens doesn't get it back stuck open
 - member searches help, finding member pages only once signed in
+- help home lists only the sections the visitor's role may read
+- moderator gets moderating help alongside the catalog help on a book page
+- admin edits a help entry and readers see the change
+- admin adds an app URL to a help page, and that app page offers it
 
 ## import_export
 

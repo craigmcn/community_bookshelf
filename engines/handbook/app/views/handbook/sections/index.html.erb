@@ -18,8 +18,12 @@
       </h2>
       <div class="d-flex flex-wrap gap-2">
         <%= render "handbook/shared/move", path: move_section_path(section), label: section.title %>
-        <%= link_to "Edit", edit_section_path(section), class: "btn btn-sm btn-outline-secondary" %>
-        <%= link_to "Add a Page", new_section_page_path(section), class: "btn btn-sm btn-outline-primary" %>
+        <%= link_to edit_section_path(section), class: "btn btn-sm btn-outline-secondary" do %>
+          Edit<span class="visually-hidden">: <%= section.title %></span>
+        <% end %>
+        <%= link_to new_section_page_path(section), class: "btn btn-sm btn-outline-primary" do %>
+          Add a Page<span class="visually-hidden"> to <%= section.title %></span>
+        <% end %>
       </div>
     </div>
     <ul class="list-group list-group-flush">
@@ -32,8 +36,12 @@
             </h3>
             <div class="d-flex flex-wrap gap-2">
               <%= render "handbook/shared/move", path: move_page_path(page), label: page.title %>
-              <%= link_to "Edit", edit_page_path(page), class: "btn btn-sm btn-outline-secondary" %>
-              <%= link_to "Add an Entry", new_page_entry_path(page), class: "btn btn-sm btn-outline-primary" %>
+              <%= link_to edit_page_path(page), class: "btn btn-sm btn-outline-secondary" do %>
+                Edit<span class="visually-hidden">: <%= page.title %></span>
+              <% end %>
+              <%= link_to new_page_entry_path(page), class: "btn btn-sm btn-outline-primary" do %>
+                Add an Entry<span class="visually-hidden"> to <%= page.title %></span>
+              <% end %>
             </div>
           </div>
           <% if page.entries.any? %>
@@ -45,7 +53,9 @@
                     <span><%= entry.title %></span>
                     <span class="d-flex flex-wrap gap-2">
                       <%= render "handbook/shared/move", path: move_entry_path(entry), label: entry.title %>
-                      <%= link_to "Edit", edit_entry_path(entry), class: "btn btn-sm btn-outline-secondary" %>
+                      <%= link_to edit_entry_path(entry), class: "btn btn-sm btn-outline-secondary" do %>
+                        Edit<span class="visually-hidden">: <%= entry.title %></span>
+                      <% end %>
                     </span>
                   </div>
                 </li>
