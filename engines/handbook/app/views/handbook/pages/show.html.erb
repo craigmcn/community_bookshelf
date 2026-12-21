@@ -1,0 +1,61 @@
+<% content_for :title, "#{@page.title} · Help" %>
+<% content_for :head, render("handbook/shared/rich_text_styles") %>
+
+<nav aria-label="Breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><%= link_to "Help", root_path %></li>
+    <li class="breadcrumb-item"><%= @page.section.title %></li>
+    <li class="breadcrumb-item active" aria-current="page"><%= @page.title %></li>
+  </ol>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <h1 class="mb-0"><%= @page.title %></h1>
+  <% if help_editor? %>
+    <div class="d-flex flex-wrap gap-2">
+      <% if edit_mode? %>
+        <%= link_to "Edit page", edit_page_path(@page), class: "btn btn-sm btn-outline-secondary" %>
+        <%= link_to "Add an Entry", new_page_entry_path(@page), class: "btn btn-sm btn-outline-primary" %>
+        <%= link_to "Done editing", page_path(@page), class: "btn btn-sm btn-secondary" %>
+      <% else %>
+        <%= link_to "Edit mode", page_path(@page, edit: 1), class: "btn btn-sm btn-outline-secondary" %>
+      <% end %>
+    </div>
+  <% end %>
+</div>
+
+<%# Both gates, not their overlap: users hold several roles, so a reader needs one from each list %>
+<% if edit_mode? %>
+  <p class="text-muted">
+    Visible to: <%= @page.section.public? && @page.public? ? "Everyone" : "" %>
+    <% {"section" => @page.section.roles, "page" => @page.roles}.reject { |_, roles| roles.empty? }.each do |gate, roles| %>
+      <span class="badge text-bg-light fw-normal"><%= gate.capitalize %>: <%= roles.map(&:humanize).join(" or ") %></span>
+    <% end %>
+  </p>
+<% end %>
+
+<% if @entries.empty? %>
+  <p class="text-muted">This page has no entries yet.</p>
+<% elsif @entries.size > 1 %>
+  <nav aria-label="On this page" class="mb-4">
+    <ul>
+      <% @entries.each do |entry| %>
+        <li><%= link_to entry.title, "##{entry.anchor}" %></li>
+      <% end %>
+    </ul>
+  </nav>
+<% end %>
+
+<% @entries.each do |entry| %>
+  <section id="<%= entry.anchor %>" class="mb-4" aria-labelledby="<%= entry.anchor %>-title">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+      <h2 class="h4 mb-0" id="<%= entry.anchor %>-title"><%= entry.title %></h2>
+      <% if edit_mode? %>
+        <%= link_to edit_entry_path(entry), class: "btn btn-sm btn-outline-secondary" do %>
+          Edit<span class="visually-hidden">: <%= entry.title %></span>
+        <% end %>
+      <% end %>
+    </div>
+    <%= entry.rich_text_body %>
+  </section>
+<% end %>

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_233058) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_010535) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -205,6 +205,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_233058) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["page_id", "position"], name: "index_handbook_entries_on_page_id_and_position"
+  end
+
+  create_table "handbook_imports", force: :cascade do |t|
+    t.string "key", null: false
+    t.string "record_type"
+    t.bigint "record_id"
+    t.string "digest"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["key"], name: "index_handbook_imports_on_key", unique: true
+    t.index ["record_type", "record_id"], name: "index_handbook_imports_on_record_type_and_record_id"
   end
 
   create_table "handbook_pages", force: :cascade do |t|

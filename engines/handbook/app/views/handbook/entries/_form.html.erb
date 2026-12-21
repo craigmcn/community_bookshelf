@@ -1,3 +1,5 @@
+<% content_for :head, render("handbook/shared/rich_text_editor") %>
+<% content_for :head, render("handbook/shared/rich_text_styles") %>
 <%= form_with model: entry.new_record? ? [entry.page, entry] : entry do |form| %>
   <%= render "handbook/shared/errors", record: entry %>
   <div class="mb-3">
@@ -9,5 +11,5 @@
     <%= form.rich_textarea :body %>
   </div>
   <%= form.submit class: "btn btn-primary" %>
-  <%= link_to "Cancel", sections_path(anchor: dom_id(entry.page)), class: "btn btn-link" %>
+  <%= link_to "Cancel", page_path(entry.page, edit: 1, anchor: (entry.anchor if entry.persisted?)), class: "btn btn-link" %>
 <% end %>

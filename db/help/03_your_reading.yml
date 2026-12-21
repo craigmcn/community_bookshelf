@@ -1,0 +1,50 @@
+title: Your reading
+roles: [member]
+pages:
+  - title: My Shelf
+    entries:
+      - title: How to log a book
+        body: |
+          On a book's page, choose **Add to Shelf**, or choose **Log a Reading** on My Shelf. Pick a status and, if you like, a rating, review, dates, progress and format, then save.
+      - title: Reading statuses
+        body: |
+          Each reading has one status: Want to Read, Reading, Finished or DNF (did not finish). Change it as you go, for example from Reading to Finished when you reach the end.
+      - title: Re-reading a book
+        body: |
+          Each reading of a book is a separate record with its own status, rating and review. On a book you've already logged, choose **Log a Re-read**. On My Shelf, a finished book also has **Start a re-read**, which adds a new Want to Read reading in one click.
+      - title: Finding books on your shelf
+        body: |
+          Search My Shelf by title or author, filter it by status, rating or genre tag, and sort it by recently updated, title or rating. **Clear** removes every filter.
+      - title: Recommended for You
+        body: |
+          Once you've finished a book or rated one 4 or 5 stars, My Shelf suggests books that share tags with it and aren't on your shelf yet.
+      - title: Editing or deleting a reading
+        body: |
+          Open the reading to edit or delete it. Deleting hides the reading from your shelf and from everyone else, along with its likes and comments. Moderators can still see a deleted reading.
+  - title: Reviews and privacy
+    entries:
+      - title: Who can see your review
+        body: |
+          Reviews are public by default. Uncheck **Visible to other members** on a reading to make its review private: then only you and moderators can read it, and other members see "Review is private". Only public reviews appear on your profile and in your followers' feeds.
+      - title: Likes and comments
+        body: |
+          Any member can like or comment on a public review. You can delete your own comments, and moderators can delete any comment.
+  - title: Lists
+    entries:
+      - title: What lists are for
+        body: |
+          Lists let you group books however you like, such as "Beach Reads" or "To Buy", separately from your reading log. They're private: no one else can see them, not even moderators or admins.
+      - title: How to add a book to a list
+        body: |
+          On a book's page, open **Save to a List** and choose a list. A list that already holds the book shows a check mark; choose it again to remove the book. **New List** in the same menu creates a list. **My Lists** shows all of them.
+  - title: Importing and exporting
+    entries:
+      - title: How to export your shelf
+        body: |
+          On My Shelf, choose **Export CSV** to download every reading you've logged: book, status, rating, format, dates, progress and review. A cell that starts with `=`, `+`, `-` or `@` gets a leading apostrophe, so a spreadsheet shows it as text rather than running it as a formula.
+      - title: How to import from Goodreads
+        body: |
+          In Goodreads, go to My Books, then Import and export, then Export Library. On My Shelf, choose **Import from Goodreads** and upload that file (up to 5MB and 3,000 rows). Each row is matched to a catalog book by ISBN, or by title and author, and new books are added. Each row becomes a reading with the Goodreads shelf as its status, plus its rating, review and date read.
+      - title: What the import skips
+        body: |
+          Books already on your shelf are skipped, so uploading the same file twice is safe. A row that can't be read is skipped and the rest still import; the result message says how many rows were skipped. Imported books don't show in your followers' feeds, so a big import doesn't flood them.

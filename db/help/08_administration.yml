@@ -1,0 +1,24 @@
+title: Administration
+roles: [admin]
+pages:
+  - title: The admin dashboard
+    entries:
+      - title: What the dashboard shows
+        body: |
+          **Dashboard**, in the Admin menu, shows the total users, books and readings, the five most-read books, and charts of new users, books added and readings logged per month over the past year.
+  - title: Users and roles
+    entries:
+      - title: "How to change a user's roles"
+        body: |
+          Open **Users** in the Admin menu, choose **Edit Roles** for a user, tick the roles they should have and choose **Update Roles**. A user can hold several roles at once. Every signed-in user has member permissions whatever their roles, so removing every role leaves them a member.
+      - title: What each role can do
+        body: |
+          Members log readings, add books and use the social features. Moderators can also edit and delete books, create, edit and delete series, and moderate readings, reviews, comments and posts. Admins can do all of that, open the dashboard and change roles.
+      - title: Keeping at least one admin
+        body: |
+          The only admin can't remove their own admin role or delete their own account, because no one could reach the admin pages afterward. Make another user an admin first.
+  - title: The audit log
+    entries:
+      - title: What the audit log records
+        body: |
+          **Audit Log**, in the Admin menu, lists moderator and admin actions, newest first: role changes (with the user's email and their roles before and after), book deletions and deletions of other members' readings. Each entry shows when it happened and who did it.

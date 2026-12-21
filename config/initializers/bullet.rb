@@ -33,5 +33,9 @@ if Rails.env.local?
     # unused-eager-load heuristic even though the include is needed whenever
     # the other types are present.
     Bullet.add_safelist type: :unused_eager_loading, class_name: "Notification", association: :notifiable
+
+    # Help pages eager-load each entry's body. On a page with one entry Bullet doesn't track
+    # the read, so it reports the include as unused; with several it's what stops an N+1.
+    Bullet.add_safelist type: :unused_eager_loading, class_name: "Handbook::Entry", association: :rich_text_body
   end
 end

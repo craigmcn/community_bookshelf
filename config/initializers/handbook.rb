@@ -7,4 +7,11 @@ Handbook.configure do |c|
   c.can_edit = ->(user) { user.admin? }
   c.available_roles = %w[member moderator admin]
   c.search = :postgres
+  c.layout = "application"
+  c.sign_in_path = "/sign_in"
+end
+
+# to_prepare, so the helpers are re-added after a development reload
+Rails.application.config.to_prepare do
+  Handbook::ApplicationController.helper(HandbookHostLayout)
 end

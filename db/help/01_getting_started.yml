@@ -1,0 +1,24 @@
+title: Getting started
+pages:
+  - title: Signing up and signing in
+    entries:
+      - title: How to create an account
+        body: |
+          Choose **Sign Up** in the navigation bar, enter your email address and a password, then choose **Create Account**. Every new account is a member account, so you can start logging books straight away.
+      - title: Confirming your email address
+        body: |
+          After you sign up, we send you a confirmation email. Confirming is optional: every feature works before you confirm. Until you do, **My Account** shows a reminder with a **Resend confirmation email** button, which you can use once a minute.
+      - title: How to sign in and out
+        body: |
+          Choose **Sign In**, enter your email address and password, then choose **Sign In**. To sign out, open your account menu at the right of the navigation bar and choose **Sign Out**.
+      - title: Do I need an account?
+        body: |
+          No, not to browse. Anyone can look through the books and series. You need to sign in to log readings, write reviews, keep lists or use the social features.
+  - title: Recovering your password
+    entries:
+      - title: How to reset your password
+        body: |
+          On the sign-in page, choose **Forgot password?**, enter your email address and choose **Send Reset Link**. Open the link in the email, enter a new password and choose **Change Password**.
+      - title: "If the reset email doesn't arrive"
+        body: |
+          Check your spam folder, and make sure you entered the address you signed up with. For security, the page looks the same whether or not an account exists for that address. After a few tries in a short time you'll need to wait a few minutes before you can ask again.

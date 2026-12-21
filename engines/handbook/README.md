@@ -23,12 +23,71 @@ Handbook.configure do |c|
   c.can_edit = ->(user) { user.admin? }         # gates editing and every write
   c.available_roles = %w[member moderator admin] # the roles the editor's forms offer
   c.search = :postgres                          # :auto, :postgres, :mysql or :like
+  c.layout = "application"                      # default: the engine's own bare layout
 end
+
+# config/routes.rb
+mount Handbook::Engine => "/help"
 ```
 
-`user_roles` and `can_edit` are only called for a signed-in user; a signed-out visitor holds
+Set `c.sign_in_path` (e.g. `"/sign_in"`) to tell a signed-out visitor who hits a missing or hidden
+page that some help needs signing in. `user_roles` and `can_edit` are only called for a signed-in user; a signed-out visitor holds
 no roles and sees only public pages. `count_views` (optional) decides whether a page view
 counts, and by default skips editors and bots.
+
+## Rendering in your layout
+
+With `c.layout = "application"`, help renders inside your app's layout, which then runs in the
+engine's controllers. Two things follow:
+
+- Route helpers in the layout resolve against the engine's routes, so call your app's through
+  `main_app.` (`main_app.root_path`). Link to help with `handbook.root_path`.
+- The engine's controllers inherit `ActionController::Base`, so give them any helper the layout
+  calls, from a `to_prepare` block: `Handbook::ApplicationController.helper(MyLayoutHelpers)`.
+  The engine provides `help_user`, `help_roles`, `help_editor?` and `edit_mode?`.
+
+To load Action Text's assets, override the empty partials `handbook/shared/_rich_text_styles`
+(pages and the entry form) and `handbook/shared/_rich_text_editor` (the entry form only) in your
+`app/views/handbook/shared/`. Both are rendered into `content_for :head`.
+
+## Reading help, and JSON
+
+`/` lists the sections with a page the visitor may read, and `/pages/:id` shows a page with an
+`entry-<id>` anchor per entry; a page the visitor can't read is a 404. Both answer JSON (send
+`Accept: application/json` for `/`), with entry bodies as rendered HTML. Editors see every page,
+and `?edit=1` adds edit links.
+
+## Importing content
+
+Keep help in `db/help/*.yml`, one file per section (read in file-name order), and load it with
+`bin/rails handbook:import` (`DIR=` for another directory). Run it on every deploy: it only ever
+adds what's new.
+
+```yaml
+title: Getting started
+roles: []                  # optional; empty means everyone
+pages:
+  - title: Signing in
+    roles: [member]        # optional; a page is also limited by its section's roles
+    entries:
+      - title: How to sign in
+        body: |            # the Markdown subset in Handbook::Markdown
+          Choose **Sign In**, then enter your email address.
+```
+
+Each record's key is its path of parameterized titles (`getting-started/signing-in/how-to-sign-in`),
+or a `key:` you give it. Give one before renaming a record in the file, or the new title reads as a
+new record; a key repeated in one import is an error. `handbook_imports` remembers every key
+imported, with a digest of the record as imported, so:
+
+- a record whose key is new is created (or adopted, if its parent already has an unclaimed one with
+  that title);
+- a record nobody has edited in the app since the last import takes the file's changes;
+- a record edited in the app, renamed included, is reported and left alone, unless `OVERWRITE=1`;
+- a record deleted in the app stays deleted. To bring one back, delete its `Handbook::Import` row
+  and import again.
+
+Nothing in the app is deleted by an import.
 
 ## Testing
 

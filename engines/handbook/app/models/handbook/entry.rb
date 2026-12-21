@@ -6,6 +6,7 @@ module Handbook
     positioned_within :page_id
 
     belongs_to :page, inverse_of: :entries
+    has_many :imports, as: :record, dependent: :nullify
     has_rich_text :body
 
     validates :title, presence: true, length: {maximum: 255}

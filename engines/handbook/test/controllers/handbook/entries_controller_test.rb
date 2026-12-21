@@ -11,7 +11,7 @@ class Handbook::EntriesControllerTest < ActionDispatch::IntegrationTest
 
     entry = page.entries.last
     assert_equal "Choose Forgot password?", entry.search_text
-    assert_redirected_to handbook.sections_path(anchor: "entry_#{entry.id}")
+    assert_redirected_to handbook.page_path(page, edit: 1, anchor: "entry-#{entry.id}")
   end
 
   test "the entry form has a rich-text editor for the body" do
@@ -29,10 +29,11 @@ class Handbook::EntriesControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes html, "<script>"
   end
 
-  test "an editor deletes an entry" do
+  test "an editor deletes an entry and lands back on its page" do
     assert_difference "Handbook::Entry.count", -1 do
       delete handbook.entry_path(handbook_entries(:sign_in)), headers: EDITOR
     end
+    assert_redirected_to handbook.page_path(handbook_pages(:signing_in), edit: 1)
   end
 
   test "moving an entry up reorders its page" do

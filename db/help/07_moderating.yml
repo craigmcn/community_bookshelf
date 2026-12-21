@@ -1,0 +1,27 @@
+title: Moderating
+roles: [moderator, admin]
+pages:
+  - title: Editing and deleting books
+    entries:
+      - title: How to correct a book
+        body: |
+          Open the book, choose **Edit**, fix the details, tags or series and save. The change shows for everyone straight away.
+      - title: How to delete a book
+        body: |
+          Open the book, choose **Delete** and confirm. Deleting is permanent: it also removes every member's readings, reviews, buddy reads and clubs for that book, so correct a book by editing it wherever you can. Each deletion is recorded in the audit log.
+  - title: Managing series
+    entries:
+      - title: How to create or change a series
+        body: |
+          On **Series**, choose **Add a Series**. Edit or delete it from its page. To put a book in a series, edit the book and set its series and position.
+  - title: Moderating readings and reviews
+    entries:
+      - title: The Reviewed Readings queue
+        body: |
+          **Reviewed Readings**, in the Admin menu, lists every reading with a review, most recently updated first, including private and deleted ones. Open, edit or delete a reading from there. A deleted row stays in the list, marked "Deleted".
+      - title: What moderators can see
+        body: |
+          You can read private reviews and open any reading, including deleted ones. You always see spoiler posts in clubs. Members' lists and buddy reads stay private, even from moderators.
+      - title: Removing comments and posts
+        body: |
+          A delete control appears on every review comment and club post while you're signed in as a moderator. Deleting someone else's reading is recorded in the audit log.

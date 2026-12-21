@@ -1,6 +1,7 @@
 require "test_helper"
 
 # Every editor action, for a signed-out visitor and a signed-in non-editor: none may get in.
+# Reading pages (home, pages#show) is public and tested in their own controller tests.
 class Handbook::EditorAccessTest < ActionDispatch::IntegrationTest
   def editor_requests
     section = handbook_sections(:getting_started)
