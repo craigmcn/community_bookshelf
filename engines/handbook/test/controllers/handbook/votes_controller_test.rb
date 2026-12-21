@@ -76,4 +76,34 @@ class Handbook::VotesControllerTest < ActionDispatch::IntegrationTest
 
     assert_select "#handbook-vote-status[role='status']", ""
   end
+
+  test "with forgery protection on, a JSON vote needs the page's csrf_token, and a bad one is a JSON 403" do
+    with_forgery_protection do
+      post handbook.page_votes_path(@page, format: :json), params: {helpful: true}
+      assert_response :forbidden
+      assert_equal({"error" => "Invalid CSRF token"}, response.parsed_body)
+
+      get handbook.page_path(@page, format: :json)
+      token = response.parsed_body.fetch("csrf_token")
+      post handbook.page_votes_path(@page, format: :json), params: {helpful: true}, headers: {"X-CSRF-Token" => token}
+      assert_response :created
+    end
+  end
+
+  test "with forgery protection on, an HTML vote without a token gets Rails' own 422" do
+    with_forgery_protection do
+      post handbook.page_votes_path(@page), params: {helpful: true}
+      assert_response :unprocessable_content
+      assert_equal 0, @page.votes.count
+    end
+  end
+
+  private
+
+  def with_forgery_protection
+    ActionController::Base.allow_forgery_protection = true
+    yield
+  ensure
+    ActionController::Base.allow_forgery_protection = false
+  end
 end

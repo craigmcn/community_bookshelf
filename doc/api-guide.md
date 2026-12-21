@@ -545,6 +545,24 @@ scopes. `PATCH` takes a JSON body with the full list of role names, e.g. `{"user
 a list of strings (including a `null` entry) is a `400`, and an empty list
 removes every role. To remove a review, use `DELETE /api/v1/readings/:id`.
 
+### Help
+
+Help is served by the help engine at `/help`, not under `/api/v1`, and answers
+JSON when sent `Accept: application/json` (the same URLs answer HTML). It reads
+the session cookie only: an `Authorization` header is ignored, so a token
+caller reads as signed out. Pages are filtered by the visitor's roles.
+
+| Method | Path | Returns |
+|---|---|---|
+| GET | `/help` | Sections and their pages, plus `most_viewed` and `most_helpful` |
+| GET | `/help/pages/:id` | A page, its entries (`body_html`), the visitor's `vote` and a `csrf_token`; `404` if hidden |
+| GET | `/help/context?url=/books/12` | The help pages written for an app page; `400` without `url` |
+| GET | `/help/search?q=` | Matching pages with up to 3 entries each, snippets marked with `<mark>` |
+| POST | `/help/pages/:id/votes` | `{"helpful": true}` records or changes the visitor's vote (`201`) |
+
+A vote needs the `X-CSRF-Token` header, signed in or not: use the page's
+`csrf_token`. Votes are limited to 20 a minute per IP.
+
 ## Rate limits
 
 To keep the API usable for everyone, requests are throttled:

@@ -17,6 +17,11 @@ info:
     Any operation can also return the responses in `x-common-responses`
     (400 for a NUL byte anywhere in the request, 429 when rate-limited),
     which aren't repeated on each one.
+
+    Help (the help engine) is served at /help, outside /api/v1, so its paths
+    override the server. They answer JSON when sent Accept: application/json,
+    read the session cookie only (an Authorization header is ignored, so a
+    token caller reads as signed out), and work signed out too.
 x-common-responses:
   "400": {$ref: "#/components/responses/NulByte"}
   "429": {$ref: "#/components/responses/RateLimited"}
@@ -38,6 +43,7 @@ tags:
   - name: Notifications
   - name: Tags
   - name: Admin
+  - name: Help
 
 paths:
   /session:
@@ -1271,6 +1277,159 @@ paths:
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
 
+  # Help (the Handbook engine), served at /help rather than under /api/v1, so each path
+  # overrides the server. Send Accept: application/json; the same URLs answer HTML.
+  /help:
+    servers: [{url: /}]
+    get:
+      tags: [Help]
+      summary: Help sections and their pages, as far as the visitor's roles may read
+      description: Signed-out visitors get the public sections; admins (editors) get every page.
+      security: [{}, {cookieAuth: []}]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/HelpHome"}
+  /help/pages/{id}:
+    servers: [{url: /}]
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: The page id, optionally followed by its slug (e.g. 3-browsing-books)
+        schema: {type: string}
+    get:
+      tags: [Help]
+      summary: A help page and its entries
+      description: Reading a page counts one view, at most once per page per session in 30 minutes.
+      security: [{}, {cookieAuth: []}]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/HelpPage"}
+        "404":
+          description: No such page, or one the visitor's roles can't read (the same answer, so neither confirms it exists)
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ErrorMessage"}
+  /help/pages/{page_id}/votes:
+    servers: [{url: /}]
+    parameters:
+      - name: page_id
+        in: path
+        required: true
+        schema: {type: string}
+    post:
+      tags: [Help]
+      summary: Answer "Was this page helpful?", or change the answer
+      description: |
+        A signed-in voter votes as themselves; a signed-out one by a permanent handbook_voter
+        cookie that the first vote sets. One vote per voter per page. Rate-limited per IP
+        (20 a minute). Send the X-CSRF-Token header with the page's csrf_token, signed in or not.
+      security: [{}, {cookieAuth: []}]
+      parameters:
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema: {type: string}
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [helpful]
+              properties:
+                helpful: {type: boolean}
+      responses:
+        "201":
+          description: Recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [vote]
+                properties:
+                  vote: {type: boolean, description: The answer now recorded}
+        "400":
+          description: helpful isn't true or false
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ErrorMessage"}
+        "403":
+          description: Missing or invalid CSRF token
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ErrorMessage"}
+        "404":
+          description: No such page, or one the visitor can't read
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ErrorMessage"}
+  /help/context:
+    servers: [{url: /}]
+    get:
+      tags: [Help]
+      summary: The help pages written for an app page
+      description: |
+        Matches the URL against the app's routes (or, for a page with no server route, the
+        stored URL patterns), filtered by the visitor's roles. An unknown URL has no pages.
+      security: [{}, {cookieAuth: []}]
+      parameters:
+        - name: url
+          in: query
+          required: true
+          description: A path or full URL in the app, e.g. /books/12
+          schema: {type: string}
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [pages]
+                properties:
+                  pages:
+                    type: array
+                    items: {$ref: "#/components/schemas/HelpPageSummary"}
+        "400":
+          description: No url given
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ErrorMessage"}
+  /help/search:
+    servers: [{url: /}]
+    get:
+      tags: [Help]
+      summary: Search the help pages the visitor may read
+      description: |
+        `"phrase" +must -mustnt other`: a sign applies to the next word or phrase, and unsigned
+        words filter only when nothing is required. At most 200 characters and 10 terms are
+        read. Up to 20 pages, best first, each with up to 3 matching entries.
+      security: [{}, {cookieAuth: []}]
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema: {type: string}
+      responses:
+        "200":
+          description: OK (an empty or unusable query has no results)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [query, results]
+                properties:
+                  query: {type: string, description: "The query as searched, trimmed and cut to 200 characters"}
+                  results:
+                    type: array
+                    items: {$ref: "#/components/schemas/HelpSearchResult"}
+
 components:
   securitySchemes:
     bearerAuth:
@@ -1383,6 +1542,81 @@ components:
       properties:
         email: {type: string}
         password: {type: string}
+    HelpPageSummary:
+      type: object
+      required: [id, title, path]
+      properties:
+        id: {type: integer}
+        title: {type: string}
+        path: {type: string, description: "The page's help URL, e.g. /help/pages/3-browsing-books"}
+    HelpHome:
+      type: object
+      required: [can_edit, most_viewed, most_helpful, sections]
+      properties:
+        can_edit: {type: boolean}
+        most_viewed:
+          type: array
+          items: {$ref: "#/components/schemas/HelpPageSummary"}
+        most_helpful:
+          type: array
+          description: Ranked by the Wilson lower bound of the helpful share
+          items: {$ref: "#/components/schemas/HelpPageSummary"}
+        sections:
+          type: array
+          items:
+            type: object
+            required: [id, title, pages]
+            properties:
+              id: {type: integer}
+              title: {type: string}
+              pages:
+                type: array
+                items: {$ref: "#/components/schemas/HelpPageSummary"}
+    HelpPage:
+      type: object
+      required: [id, title, path, can_edit, vote, csrf_token, section, entries]
+      properties:
+        id: {type: integer}
+        title: {type: string}
+        path: {type: string}
+        can_edit: {type: boolean}
+        vote: {type: boolean, nullable: true, description: "The visitor's answer, or null if they haven't voted"}
+        csrf_token: {type: string, description: Send as X-CSRF-Token when voting}
+        section:
+          type: object
+          required: [id, title]
+          properties:
+            id: {type: integer}
+            title: {type: string}
+        entries:
+          type: array
+          items:
+            type: object
+            required: [id, title, anchor, body_html]
+            properties:
+              id: {type: integer}
+              title: {type: string}
+              anchor: {type: string, description: "The entry's element id on the page, entry-<id>"}
+              body_html: {type: string, description: Action Text HTML}
+    HelpSearchResult:
+      type: object
+      required: [id, title, section, path, entries]
+      properties:
+        id: {type: integer}
+        title: {type: string}
+        section: {type: string, description: The section's title}
+        path: {type: string}
+        entries:
+          type: array
+          items:
+            type: object
+            required: [id, title, path, snippet, snippet_html]
+            properties:
+              id: {type: integer}
+              title: {type: string}
+              path: {type: string, description: "The page's path with the entry's #anchor"}
+              snippet: {type: string, description: Plain text around the first match}
+              snippet_html: {type: string, description: "The snippet escaped, with matches in <mark>"}
     ErrorMessage:
       type: object
       properties:

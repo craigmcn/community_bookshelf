@@ -91,3 +91,5 @@ Wave 1 PRs are small and independent, so they could run as parallel agents in se
 4. **#279: cap the row count first.** Move to a background job only if the cap isn't enough.
 5. **#284: old audit rows stay as they are.** No backfill.
 6. **The engine has its own dummy app from the start.**
+7. **The help JSON stays at `/help`** (Dec 21, #311). `doc/openapi.yaml` documents it with path-level servers, and bookshelf-api mounts the engine at `/help` too. It reads the session cookie only.
+8. **Editing gets JSON endpoints** (Dec 21, #311), so bookshelf-spa can edit help like the other apps. The reading endpoints are documented first, the editor endpoints in a second PR.

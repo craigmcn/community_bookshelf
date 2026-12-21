@@ -65,7 +65,9 @@ Every page ends with "Was this page helpful?". `POST /pages/:id/votes` with `hel
 signed-out one by a token in a signed, permanent `handbook_voter` cookie set by their first vote.
 Votes are rate-limited to 20 a minute per IP, through the controller's cache store. The JSON for
 `/pages/:id` includes the reader's `vote` (`true`, `false` or `null`). The engine's controllers
-keep Rails' forgery protection, so a JSON client voting with a session cookie sends `X-CSRF-Token`.
+declare Rails' forgery protection themselves (an API-only host may not), so a JSON client sends
+`X-CSRF-Token` with the page JSON's `csrf_token`, signed in or not; a missing or bad one is a 403
+`{"error": "Invalid CSRF token"}` (HTML keeps Rails' own 422).
 
 - A visitor who votes signed out and then signs in can vote again, as themselves.
 - Votes aren't tied to the host's users table, so deleting a user leaves their votes counted.

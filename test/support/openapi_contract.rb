@@ -2,15 +2,25 @@ require "json_schemer"
 
 # Checks every /api/v1 response an integration test receives against doc/openapi.yaml, so
 # bookshelf-api, bookshelf-spa's generated types and any other backend can trust the file (#271).
+# The help engine's JSON at /help is checked too (#311).
 module OpenapiContract
   SPEC_PATH = Rails.root.join("doc/openapi.yaml")
   PREFIX = "/api/v1"
+  HELP_PREFIX = "/help"
 
   class << self
+    # Help URLs answer HTML too, so only JSON requests there are held to the spec
+    def covers?(request)
+      request.path.start_with?("#{PREFIX}/") ||
+        ((request.path == HELP_PREFIX || request.path.start_with?("#{HELP_PREFIX}/")) && request.format.json?)
+    end
+
     def check!(request, response)
       return if request.request_method == "OPTIONS" # CORS preflight, answered by Rack::Cors
 
-      operation, template = find_operation(request.request_method.downcase, request.path.delete_prefix(PREFIX))
+      # A .json suffix picks the format, as Accept does, and the help home's own path is /help/
+      path = request.path.delete_suffix(".json").delete_suffix("/")
+      operation, template = find_operation(request.request_method.downcase, path)
       status = response.status.to_s
       unless operation
         return if status == "404" && !routed?(request) # tests that check a route doesn't exist
@@ -95,11 +105,13 @@ module OpenapiContract
       nil
     end
 
-    # Literal segments before placeholders, so /readings/bulk wins over /readings/{id}
+    # Literal segments before placeholders, so /readings/bulk wins over /readings/{id}. Matched
+    # against the whole request path, under the path's own server if it has one (help's is /).
     def templates
-      @templates ||= strict_document.fetch("paths").keys
-        .sort_by { [it.count("{"), -it.length] }
-        .map { [it, Regexp.new("\\A" + Regexp.escape(it).gsub(/\\\{[^}]+\\\}/, "[^/]+") + "\\z")] }
+      @templates ||= strict_document.fetch("paths")
+        .map { |template, item| [template, (item.dig("servers", 0, "url") || PREFIX).chomp("/") + template] }
+        .sort_by { |template, _| [template.count("{"), -template.length] }
+        .map { |template, full| [template, Regexp.new("\\A" + Regexp.escape(full).gsub(/\\\{[^}]+\\\}/, "[^/]+") + "\\z")] }
     end
 
     # Nil when the response is documented without a JSON body (e.g. 415)
@@ -154,7 +166,7 @@ module OpenapiContract
   # Prepended to every integration session; the API tests then double as contract tests.
   module SessionHook
     def process(...)
-      super.tap { OpenapiContract.check!(request, response) if request.path.start_with?("#{PREFIX}/") }
+      super.tap { OpenapiContract.check!(request, response) if OpenapiContract.covers?(request) }
     end
   end
 end

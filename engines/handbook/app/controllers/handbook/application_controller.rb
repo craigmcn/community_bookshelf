@@ -4,9 +4,20 @@ module Handbook
   class ApplicationController < ActionController::Base
     layout -> { Handbook.config.layout }
 
+    # Declared here rather than left to the host's defaults, which an API-only host may not set.
+    # JSON clients get the same 403 as the host's /api/v1; HTML keeps Rails' own error.
+    protect_from_forgery with: :exception
+    rescue_from ActionController::InvalidAuthenticityToken, with: :invalid_csrf_token
+
     helper_method :help_user, :help_roles, :help_editor?, :edit_mode?
 
     private
+
+    def invalid_csrf_token(error)
+      raise error unless request.format.json?
+
+      render json: {error: "Invalid CSRF token"}, status: :forbidden
+    end
 
     def help_user
       return @help_user if defined?(@help_user)
