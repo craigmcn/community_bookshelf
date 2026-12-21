@@ -35,6 +35,12 @@ module Handbook
 
     def votes_count = helpful_count + unhelpful_count
 
+    # The counters cache the votes, which stay the source of truth: rebuilds them after votes
+    # change outside Vote.record! (a console, a cleanup)
+    def recount_votes!
+      update_columns(helpful_count: votes.where(helpful: true).count, unhelpful_count: votes.where(helpful: false).count)
+    end
+
     # A page inherits its section's restriction, so a member page can't sit in an admin section.
     def visible_to?(user_roles) = section.visible_to?(user_roles) && super
   end

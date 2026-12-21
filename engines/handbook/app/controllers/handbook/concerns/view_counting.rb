@@ -23,7 +23,10 @@ module Handbook
         %w[Sec-Purpose X-Sec-Purpose Purpose].any? { request.headers[it].to_s.include?("prefetch") }
       end
 
+      # An API-only host has no session; its views can't be deduplicated, so each one counts
       def recently_viewed?(page)
+        return false unless request.session.enabled?
+
         now = Time.current.to_i
         seen = (session[:handbook_views] || {}).select { |_, at| at.to_i > now - VIEW_WINDOW.to_i }
         recent = seen.key?(page.id.to_s)

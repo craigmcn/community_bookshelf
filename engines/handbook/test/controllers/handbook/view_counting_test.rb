@@ -18,11 +18,12 @@ class Handbook::ViewCountingTest < ActionDispatch::IntegrationTest
     assert_equal 2, views
   end
 
-  test "editors, bots and prefetches don't count" do
+  test "editors, bots, prefetches and HEAD requests don't count" do
     get handbook.page_path(@page), headers: {"X-Test-User" => "admin"}
     get handbook.page_path(@page), headers: {"User-Agent" => "Googlebot/2.1"}
     get handbook.page_path(@page), headers: {"X-Sec-Purpose" => "prefetch"}
     get handbook.page_path(@page), headers: {"Sec-Purpose" => "prefetch;prerender"}
+    head handbook.page_path(@page)
 
     assert_equal 0, views
   end

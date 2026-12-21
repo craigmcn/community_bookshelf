@@ -1,18 +1,22 @@
 <%# "Was this page helpful?" on the page and in the help panel. In the panel the forms target its
-    frame (whose links otherwise go to the whole window), so the vote lands back there. %>
+    frame (whose links otherwise go to the whole window), so the vote lands back there. After a
+    vote the pressed button takes focus (autofocus, which Turbo applies to frames too), since the
+    one clicked was replaced, and the status it describes is read with it. %>
 <% vote = current_vote(page) %>
 <% frame = local_assigns[:frame] %>
+<% just_voted = flash[:handbook_voted].to_s == page.id.to_s %>
+<% status = flash[:handbook_vote_alert] || ("Thanks for your feedback. You can change your answer." if vote) %>
 <section id="handbook-vote" class="border-top pt-3 mt-4" aria-labelledby="handbook-vote-title">
   <h2 class="h6" id="handbook-vote-title">Was this page helpful?</h2>
-  <div class="d-flex flex-wrap align-items-center gap-2">
+  <div class="d-flex flex-wrap align-items-center gap-2" role="group" aria-labelledby="handbook-vote-title"
+       aria-describedby="handbook-vote-status">
     <% [[true, "Yes"], [false, "No"]].each do |helpful, label| %>
+      <% pressed = vote&.helpful == helpful %>
       <%= button_to label, page_votes_path(page), params: {helpful: helpful},
-            class: ["btn btn-sm", (vote&.helpful == helpful) ? "btn-secondary" : "btn-outline-secondary"],
-            aria: {pressed: vote&.helpful == helpful},
+            class: ["btn btn-sm", pressed ? "btn-secondary" : "btn-outline-secondary"],
+            aria: {pressed: pressed}, autofocus: (just_voted && pressed) || nil,
             form: {data: ({turbo_frame: frame} if frame)} %>
     <% end %>
-    <% if vote %>
-      <span class="text-body-secondary small" role="status">Thanks for your feedback. You can change your answer.</span>
-    <% end %>
   </div>
+  <p id="handbook-vote-status" class="text-body-secondary small mt-2 mb-0" role="status"><%= status %></p>
 </section>

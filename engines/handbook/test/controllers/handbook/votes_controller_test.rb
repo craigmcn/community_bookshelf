@@ -17,8 +17,13 @@ class Handbook::VotesControllerTest < ActionDispatch::IntegrationTest
     assert_equal 1, @page.votes.count
 
     follow_redirect!
-    assert_select "#handbook-vote button[aria-pressed='true']", "No"
-    assert_select "#handbook-vote [role='status']", /Thanks/
+    # The clicked button was replaced, so the pressed one takes focus, described by the status
+    assert_select "#handbook-vote button[aria-pressed='true'][autofocus]", "No"
+    assert_select "#handbook-vote [role='group'][aria-describedby='handbook-vote-status']"
+    assert_select "#handbook-vote-status[role='status']", /Thanks/
+
+    get handbook.page_path(@page)
+    assert_select "#handbook-vote button[autofocus]", count: 0
   end
 
   test "a signed-in voter's vote is theirs, not the browser's" do
@@ -51,5 +56,24 @@ class Handbook::VotesControllerTest < ActionDispatch::IntegrationTest
       post handbook.page_votes_path(@page, format: :json)
       assert_response :bad_request
     end
+  end
+
+  test "a vote that fails inside the panel answers with the panel, not a page without its frame" do
+    frame = {"Turbo-Frame" => "handbook_panel_page"}
+
+    post handbook.page_votes_path(@page), params: {helpful: "maybe"}, headers: frame
+    assert_redirected_to handbook.panel_page_path(@page.id)
+    follow_redirect! headers: frame
+    assert_select "turbo-frame#handbook_panel_page #handbook-vote-status", "Give helpful as true or false"
+
+    post handbook.page_votes_path(handbook_pages(:shelf)), params: {helpful: true}, headers: frame
+    assert_response :not_found
+    assert_select "turbo-frame#handbook_panel_page", /isn't available/
+  end
+
+  test "before any vote the status is there, empty, so a screen reader hears it fill" do
+    get handbook.page_path(@page)
+
+    assert_select "#handbook-vote-status[role='status']", ""
   end
 end

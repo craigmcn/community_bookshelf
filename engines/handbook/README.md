@@ -64,10 +64,17 @@ Every page ends with "Was this page helpful?". `POST /pages/:id/votes` with `hel
 `false` records the reader's vote, or changes it: a signed-in user votes as their `voter_id`, a
 signed-out one by a token in a signed, permanent `handbook_voter` cookie set by their first vote.
 Votes are rate-limited to 20 a minute per IP, through the controller's cache store. The JSON for
-`/pages/:id` includes the reader's `vote` (`true`, `false` or `null`).
+`/pages/:id` includes the reader's `vote` (`true`, `false` or `null`). The engine's controllers
+keep Rails' forgery protection, so a JSON client voting with a session cookie sends `X-CSRF-Token`.
+
+- A visitor who votes signed out and then signs in can vote again, as themselves.
+- Votes aren't tied to the host's users table, so deleting a user leaves their votes counted.
+- The page's `helpful_count` and `unhelpful_count` cache its votes; after changing votes outside
+  the engine, `bin/rails handbook:recount_votes` rebuilds them.
 
 A view counts once per page per session in 30 minutes, on the page or in the help panel, and
-never for prefetches or for whatever `count_views` rules out. The help home lists the five most
+never for prefetches, `HEAD` requests or whatever `count_views` rules out. A host with no session
+(an API-only app) can't deduplicate, so there every read counts. The help home lists the five most
 viewed pages and the five most helpful, ranked by the Wilson lower bound of their helpful share,
 so a page with one vote of one doesn't top pages with many. Both lists only hold pages the visitor
 may read (`most_viewed` and `most_helpful` in the home's JSON).

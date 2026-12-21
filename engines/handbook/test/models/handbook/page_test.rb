@@ -38,4 +38,15 @@ class Handbook::PageTest < ActiveSupport::TestCase
     assert_operator many, :>, one
     assert_operator many, :<, 0.9
   end
+
+  test "recounting votes rebuilds the counters from the votes themselves" do
+    page = handbook_pages(:passwords)
+    Handbook::Vote.record!(page: page, helpful: true, voter_id: 1)
+    Handbook::Vote.record!(page: page, helpful: false, voter_id: 2)
+    page.votes.find_by!(voter_id: 2).delete
+    page.update_columns(helpful_count: 9)
+
+    page.recount_votes!
+    assert_equal [1, 0], page.reload.values_at(:helpful_count, :unhelpful_count)
+  end
 end

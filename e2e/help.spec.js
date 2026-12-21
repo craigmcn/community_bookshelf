@@ -30,7 +30,8 @@ test.describe("Help", () => {
     await page.getByRole("link", { name: "Help for this page (2 pages)" }).click();
     const panel = page.getByRole("dialog", { name: "Help for this page" });
     await panel.getByRole("button", { name: "Yes" }).click();
-    await expect(panel.getByRole("button", { name: "Yes", pressed: true })).toBeVisible();
+    // The button clicked was replaced, so focus moves to its pressed successor
+    await expect(panel.getByRole("button", { name: "Yes", pressed: true })).toBeFocused();
     await expect(panel.getByRole("status")).toContainText("Thanks for your feedback");
 
     // The answer can change, and stays with the page

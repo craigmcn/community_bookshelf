@@ -22,8 +22,9 @@ module Handbook
           end
           vote
         end
-      rescue ActiveRecord::RecordNotUnique
-        # Two first votes raced to insert; the other one won, so change that one instead
+      rescue ActiveRecord::RecordNotUnique, ActiveRecord::Deadlocked
+        # Two first votes raced to insert (MySQL's gap locks make that a deadlock instead); the
+        # other one won, so change that one
         ((attempts += 1) == 1) ? retry : raise
       end
     end
