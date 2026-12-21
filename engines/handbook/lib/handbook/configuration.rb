@@ -4,7 +4,9 @@ module Handbook
   class ConfigurationError < StandardError; end
 
   class Configuration
-    SEARCH_ADAPTERS = %i[auto postgres mysql like].freeze
+    # :auto picks Postgres full-text search on Postgres and LIKE elsewhere (MySQL included,
+    # until a host needs a FULLTEXT adapter)
+    SEARCH_ADAPTERS = %i[auto postgres like].freeze
     BOT_USER_AGENT = /bot|crawl|spider/i
 
     attr_reader :current_user, :user_roles, :can_edit, :count_views, :voter_id, :search, :available_roles, :layout

@@ -133,6 +133,8 @@ Roles sit behind a small adapter (`user_roles` and `can_edit`). The Bookshelf ap
 
 Results are filtered to pages the user’s roles allow before they are shown, including the snippets.
 
+As built (H7): Postgres and LIKE only (the MySQL adapter waits for a host that needs it). Unsigned terms filter only when nothing is required, and otherwise rank. Postgres builds each entry’s weighted vector with its page and section titles at query time, with no GIN index: an index on one table can’t cover text from three, and help is small enough to scan. Results are grouped by page.
+
 **Votes.** One vote per user or anonymous token, changeable. Rank “most helpful” by a Wilson lower bound. It is the low end of a confidence interval on the helpful share, so a single 1-of-1 vote cannot top the list and the score rises as votes accumulate.
 
 **View counts.** Count only `GET` requests to a page’s show action, and skip:

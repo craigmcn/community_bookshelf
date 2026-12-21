@@ -66,4 +66,22 @@ test.describe("Help", () => {
     expect(snapshot.overflow).toBe("");
     await expect(page.locator("#handbook-help-panel")).toBeHidden();
   });
+
+  test("member searches help, finding member pages only once signed in", async ({ page }) => {
+    await page.goto("/help");
+    await page.getByRole("searchbox", { name: "Search help" }).fill("spoilers");
+    await page.getByRole("button", { name: "Search" }).click();
+    await expect(page.getByText("No help matches “spoilers”.")).toBeVisible();
+
+    await signIn(page, users.member);
+    await page.goto("/help");
+    await page.getByRole("searchbox", { name: "Search help" }).fill("spoilers");
+    await page.getByRole("button", { name: "Search" }).click();
+    await expect(page.getByRole("heading", { level: 2, name: "Book clubs" })).toBeVisible();
+    await expect(page.locator("mark").first()).toHaveText("spoiler", { ignoreCase: true });
+
+    await page.getByRole("link", { name: "Spoilers", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Book clubs" })).toBeVisible();
+    await expect(page).toHaveURL(/#entry-\d+$/);
+  });
 });

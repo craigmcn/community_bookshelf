@@ -1,6 +1,6 @@
 module Handbook
   # The help index: every section with at least one page the visitor may read, and the most
-  # viewed and most helpful of those pages. H7 adds the search box.
+  # viewed and most helpful of those pages, under a search box.
   class HomeController < ApplicationController
     TOP = 5
 

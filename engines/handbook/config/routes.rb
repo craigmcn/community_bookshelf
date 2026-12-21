@@ -6,6 +6,7 @@ Handbook::Engine.routes.draw do
     resources :votes, only: [:create]
   end
   get "context", to: "contexts#lookup", as: :context_lookup
+  get "search", to: "searches#show", as: :search
 
   # Editing help: editors only (H2)
   resources :sections, except: [:show] do

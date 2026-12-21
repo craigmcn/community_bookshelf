@@ -1,0 +1,11 @@
+<%= form_with url: search_path, method: :get, role: "search", class: local_assigns.fetch(:class, "mb-4") do |f| %>
+  <%= f.label :q, "Search help", class: "visually-hidden" %>
+  <div class="input-group">
+    <%= f.search_field :q, value: q, class: "form-control", placeholder: "Search help",
+          maxlength: Handbook::QueryParser::MAX_LENGTH, "aria-describedby": "handbook-search-hint" %>
+    <%= f.submit "Search", name: nil, class: "btn btn-primary" %>
+  </div>
+  <p class="form-text mb-0" id="handbook-search-hint">
+    Use quotes for a phrase, + for a word that must appear and - for one that mustn't.
+  </p>
+<% end %>

@@ -148,4 +148,18 @@ class HelpPagesTest < ActionDispatch::IntegrationTest
     assert_equal [users(:member).id, nil], [vote.voter_id, vote.voter_token]
     assert_equal 1, @public_page.reload.unhelpful_count
   end
+
+  test "help search answers in the app's layout, from the pages the visitor may read" do
+    @member_page.entries.create!(title: "Filtering", body: "<p>Sign in to filter your shelf.</p>")
+
+    get handbook.search_path(q: "sign")
+    assert_response :success
+    assert_select "nav.navbar a.navbar-brand[href='/']"
+    assert_select "h2 a", "Signing in"
+    assert_select "h2 a", text: "My Shelf", count: 0
+
+    sign_in_as users(:member)
+    get handbook.search_path(q: "sign")
+    assert_select "h2 a", text: "My Shelf"
+  end
 end

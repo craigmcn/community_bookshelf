@@ -70,6 +70,7 @@ class Handbook::ConfigurationTest < ActiveSupport::TestCase
     assert_equal :postgres, @config.search
 
     assert_raises(ArgumentError) { @config.search = :sqlite }
+    assert_raises(ArgumentError) { @config.search = :mysql }
     assert_raises(ArgumentError) { @config.search = nil }
   end
 
