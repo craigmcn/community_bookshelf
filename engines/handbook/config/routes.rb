@@ -3,6 +3,7 @@ Handbook::Engine.routes.draw do
   root "home#index"
   resources :pages, only: [:show] do
     get :panel, on: :member
+    resources :votes, only: [:create]
   end
   get "context", to: "contexts#lookup", as: :context_lookup
 

@@ -27,4 +27,15 @@ class Handbook::PageTest < ActiveSupport::TestCase
   test "entries come in position order" do
     assert_equal %w[create_account sign_in].map { handbook_entries(it) }, handbook_pages(:signing_in).entries.to_a
   end
+
+  test "the Wilson score favours many agreeing votes over one" do
+    page = handbook_pages(:passwords)
+
+    assert_equal 0.0, page.wilson_score
+    one = Handbook::Page.new(helpful_count: 1, unhelpful_count: 0).wilson_score
+    many = Handbook::Page.new(helpful_count: 18, unhelpful_count: 2).wilson_score
+    assert_in_delta 0.2065, one, 0.0001
+    assert_operator many, :>, one
+    assert_operator many, :<, 0.9
+  end
 end

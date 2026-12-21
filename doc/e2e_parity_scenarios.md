@@ -59,6 +59,7 @@ an issue in each).
 ## help
 
 - member opens help for their shelf in a panel and picks another page
+- member answers whether a help page was helpful from the panel
 - member leaving a page while its help panel opens doesn't get it back stuck open
 
 ## import_export

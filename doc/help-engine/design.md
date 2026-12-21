@@ -138,7 +138,7 @@ Results are filtered to pages the user’s roles allow before they are shown, in
 **View counts.** Count only `GET` requests to a page’s show action, and skip:
 
 - users for whom `can_edit` is true, which removes the show, edit, show inflation
-- the first show after an update redirect (a flash flag)
+- the first show after an update redirect (a flash flag); as built, editors never count, and only editors update, so this needs no flag
 - prefetch requests and obvious bots
 - repeat views from one session inside a short window
 

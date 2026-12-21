@@ -1,6 +1,8 @@
 module Handbook
   class PagesController < ApplicationController
     include Concerns::Editing
+    include Concerns::Voting
+    include Concerns::ViewCounting
 
     # Reading a page is public; every other action here edits
     skip_before_action :require_help_editor!, only: [:show, :panel]
@@ -12,6 +14,7 @@ module Handbook
       return page_not_found unless @page
 
       @entries = @page.entries.with_rich_text_body.to_a
+      count_view(@page)
 
       respond_to do |format|
         format.html
@@ -29,6 +32,7 @@ module Handbook
       return render(:panel_unavailable, layout: false, status: :not_found) unless @page
 
       @entries = @page.entries.with_rich_text_body.to_a
+      count_view(@page)
       render layout: false
     end
 
@@ -82,6 +86,7 @@ module Handbook
         title: @page.title,
         path: page_path(@page),
         can_edit: help_editor?,
+        vote: current_vote(@page)&.helpful,
         section: {id: @page.section.id, title: @page.section.title},
         entries: @entries.map do |entry|
           {id: entry.id, title: entry.title, anchor: entry.anchor, body_html: entry.rich_text_body.to_s}

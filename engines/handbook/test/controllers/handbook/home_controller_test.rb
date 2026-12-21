@@ -44,4 +44,28 @@ class Handbook::HomeControllerTest < ActionDispatch::IntegrationTest
     assert_equal ["Signing up and signing in", "Recovering your password", "My Shelf"], pages.pluck("title")
     assert_equal handbook.page_path(handbook_pages(:signing_in)), pages.first["path"]
   end
+
+  test "the most viewed and most helpful lists hold only pages the visitor may read" do
+    handbook_pages(:passwords).update_columns(views_count: 5, helpful_count: 1)
+    handbook_pages(:signing_in).update_columns(views_count: 9, helpful_count: 30, unhelpful_count: 2)
+    handbook_pages(:shelf).update_columns(views_count: 50, helpful_count: 80)
+
+    get handbook.root_path
+    assert_select "section[aria-labelledby='handbook-most-viewed'] li", count: 2
+    assert_select "section[aria-labelledby='handbook-most-viewed'] li:first-child a", "Signing up and signing in"
+    assert_select "section[aria-labelledby='handbook-most-helpful'] li:first-child a", "Signing up and signing in"
+    assert_select "a", text: "My Shelf", count: 0
+
+    get handbook.root_path, headers: {"X-Test-User" => "member", "Accept" => "application/json"}
+    assert_equal ["My Shelf", "Signing up and signing in", "Recovering your password"],
+      response.parsed_body["most_viewed"].pluck("title")
+    assert_equal "My Shelf", response.parsed_body["most_helpful"].first["title"]
+  end
+
+  test "no lists until pages have views or votes" do
+    get handbook.root_path
+
+    assert_select "#handbook-most-viewed", count: 0
+    assert_select "#handbook-most-helpful", count: 0
+  end
 end

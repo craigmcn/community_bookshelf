@@ -136,4 +136,16 @@ class HelpPagesTest < ActionDispatch::IntegrationTest
     assert_select "#handbook-help-panel", count: 0
     assert_select "a.nav-link[title='Help'][href='#{handbook.root_path}']"
   end
+
+  test "a member votes on a help page, and the vote is theirs wherever they sign in" do
+    sign_in_as users(:member)
+
+    post handbook.page_votes_path(@public_page), params: {helpful: false}
+    follow_redirect!
+
+    assert_select "#handbook-vote button[aria-pressed='true']", "No"
+    vote = @public_page.votes.sole
+    assert_equal [users(:member).id, nil], [vote.voter_id, vote.voter_token]
+    assert_equal 1, @public_page.reload.unhelpful_count
+  end
 end

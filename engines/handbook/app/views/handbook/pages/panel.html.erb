@@ -12,4 +12,5 @@
     </section>
   <% end %>
   <p class="mb-0"><%= link_to "Open this page in Help", page_path(@page) %></p>
+  <%= render "vote", page: @page, frame: "handbook_panel_page" %>
 </turbo-frame>
