@@ -1,18 +1,11 @@
 <%# The engine's navbar item with this app's Font Awesome icon in place of the word "Help" %>
 <% if pages.any? %>
-  <li class="nav-item dropdown">
-    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"
-       title="Help for this page" aria-label="Help for this page (<%= pluralize(pages.size, "page") %>)">
+  <li class="nav-item">
+    <%= link_to handbook.page_path(pages.first), class: "nav-link", title: "Help for this page",
+          aria: {controls: "handbook-help-panel", label: "Help for this page (#{pluralize(pages.size, "page")})"},
+          data: {bs_toggle: "offcanvas", bs_target: "#handbook-help-panel", turbo_prefetch: false} do %>
       <i class="fasl fa-circle-question" aria-hidden="true"></i>
-    </a>
-    <ul class="dropdown-menu dropdown-menu-end">
-      <li><h6 class="dropdown-header">Help for this page</h6></li>
-      <% pages.each do |page| %>
-        <li><%= link_to page.title, handbook.page_path(page), class: "dropdown-item" %></li>
-      <% end %>
-      <li><hr class="dropdown-divider"></li>
-      <li><%= link_to "All help", handbook.root_path, class: "dropdown-item" %></li>
-    </ul>
+    <% end %>
   </li>
 <% else %>
   <li class="nav-item">

@@ -1,0 +1,32 @@
+<%# The offcanvas the navbar's Help opens. Rendered outside the navbar, since navbar-expand
+    styles show an offcanvas inside it inline. Override it in the host to restyle it. %>
+<% if pages.any? %>
+  <div class="offcanvas offcanvas-end" tabindex="-1" id="handbook-help-panel" aria-labelledby="handbook-help-panel-title"
+       data-controller="handbook-panel" data-handbook-panel-src-value="<%= handbook.panel_page_path(pages.first) %>">
+    <div class="offcanvas-header">
+      <h2 class="offcanvas-title h5" id="handbook-help-panel-title">Help for this page</h2>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close help"></button>
+    </div>
+    <div class="offcanvas-body">
+      <% if pages.many? %>
+        <nav aria-label="Help pages for this page" class="mb-3">
+          <ul class="nav nav-pills flex-column">
+            <% pages.each_with_index do |page, index| %>
+              <li class="nav-item">
+                <%= link_to page.title, handbook.panel_page_path(page),
+                      class: ["nav-link", ("active" if index.zero?)], aria: {current: index.zero? ? "true" : nil},
+                      data: {turbo_frame: "handbook_panel_page", handbook_panel_target: "link", action: "handbook-panel#select"} %>
+              </li>
+            <% end %>
+          </ul>
+        </nav>
+      <% end %>
+      <turbo-frame id="handbook_panel_page" target="_top" data-handbook-panel-target="frame"
+                   data-action="turbo:frame-load->handbook-panel#loaded">
+        <p class="text-body-secondary">Loading…</p>
+      </turbo-frame>
+      <hr>
+      <%= link_to "All help", handbook.root_path %>
+    </div>
+  </div>
+<% end %>

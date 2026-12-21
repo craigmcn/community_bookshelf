@@ -70,7 +70,7 @@ handbook/
   lib/handbook/
     configuration.rb  context_resolver.rb  query_parser.rb
     search/{postgres,mysql,like}_adapter.rb
-    helpers.rb                   # help_link_for_current_page
+    helpers.rb                   # help_link_for_current_page, help_panel_for_current_page
   db/migrate/
   config/routes.rb
 ```
@@ -110,7 +110,7 @@ end
 - `count_views` removes the show, edit, show inflation: editors and bots are never counted.
 - Layout and styling come from the host app; Bootstrap classes are used but kept in overridable partials.
 
-A helper in the host layout, `help_link_for_current_page`, calls the context resolver with the current request and renders the help pages written for it. As built (H4), it renders a dropdown of those pages, or a plain link to the help home when there are none, so Help never disappears from the navbar. H5 swaps the dropdown for the offcanvas panel.
+A helper in the host layout, `help_link_for_current_page`, calls the context resolver with the current request and renders the help pages written for it. As built (H5), it renders a link that opens an offcanvas panel of those pages (`help_panel_for_current_page`, placed at the end of the body), or a plain link to the help home when there are none, so Help never disappears from the navbar. The modal variant isn't built, since nothing needs it yet.
 
 A context with a route matches on its controller and action, so `/books/:id` can't claim `/books/new` just because the pattern fits. A context whose pattern no route recognizes (an SPA-only page, say) matches by pattern, and the one with the most literal segments wins.
 
