@@ -1,0 +1,39 @@
+<% content_for :title, @q.present? ? "#{@q} · Search help" : "Search help" %>
+
+<nav aria-label="Breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><%= link_to "Help", root_path %></li>
+    <li class="breadcrumb-item active" aria-current="page">Search</li>
+  </ol>
+</nav>
+
+<h1 class="mb-3">Search help</h1>
+<%= render "form", q: @q %>
+
+<% if @q.present? %>
+  <% if @query.blank? %>
+    <p class="text-muted">Search for a word or phrase. A - in front of one leaves out the pages that have it.</p>
+  <% elsif @results.empty? %>
+    <p class="text-muted">No help matches “<%= @q %>”.</p>
+  <% else %>
+    <p class="text-muted"><%= pluralize(@results.size, "page") %> found</p>
+    <ol class="list-unstyled">
+      <% @results.each do |result| %>
+        <li class="mb-4">
+          <h2 class="h5 mb-0"><%= link_to result.page.title, page_path(result.page) %></h2>
+          <p class="small text-muted mb-2"><%= result.page.section.title %></p>
+          <ul class="list-unstyled ms-3">
+            <% result.entries.each do |entry| %>
+              <li class="mb-2">
+                <%= link_to entry.title, page_path(result.page, anchor: entry.anchor) %>
+                <% if entry.search_text.present? %>
+                  <p class="small mb-0"><%= render "highlight", text: Handbook::Search.excerpt(entry.search_text, @highlight), pattern: @highlight %></p>
+                <% end %>
+              </li>
+            <% end %>
+          </ul>
+        </li>
+      <% end %>
+    </ol>
+  <% end %>
+<% end %>

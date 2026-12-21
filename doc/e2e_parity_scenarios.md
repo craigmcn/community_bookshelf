@@ -61,6 +61,7 @@ an issue in each).
 - member opens help for their shelf in a panel and picks another page
 - member answers whether a help page was helpful from the panel
 - member leaving a page while its help panel opens doesn't get it back stuck open
+- member searches help, finding member pages only once signed in
 
 ## import_export
 

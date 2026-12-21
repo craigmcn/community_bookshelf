@@ -7,6 +7,8 @@
   <% end %>
 </div>
 
+<%= render "handbook/searches/form", q: nil %>
+
 <% if @sections.empty? %>
   <p class="text-muted">No help pages yet.</p>
 <% end %>

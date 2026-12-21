@@ -22,7 +22,7 @@ Handbook.configure do |c|
   c.user_roles = ->(user) { user.role_names }   # matched against each page's roles
   c.can_edit = ->(user) { user.admin? }         # gates editing and every write
   c.available_roles = %w[member moderator admin] # the roles the editor's forms offer
-  c.search = :postgres                          # :auto, :postgres, :mysql or :like
+  c.search = :postgres                          # :auto (default), :postgres or :like
   c.layout = "application"                      # default: the engine's own bare layout
 end
 
@@ -78,6 +78,24 @@ never for prefetches, `HEAD` requests or whatever `count_views` rules out. A hos
 viewed pages and the five most helpful, ranked by the Wilson lower bound of their helpful share,
 so a page with one vote of one doesn't top pages with many. Both lists only hold pages the visitor
 may read (`most_viewed` and `most_helpful` in the home's JSON).
+
+## Searching
+
+`/search?q=` searches the entries on pages the visitor may read, each with its page's and
+section's titles, and lists matching pages (up to 20, each with its best 3 entries and a snippet).
+The home page has the search box. A query reads `"exact phrase" +must -mustnt other`: a sign
+applies to the word or phrase after it, and unsigned terms match when nothing is required and
+otherwise only rank. `.json` gives `{"query", "results": [{"id", "title", "section", "path",
+"entries": [{"id", "title", "path", "snippet", "snippet_html"}]}]}`, where `snippet_html` is
+the escaped snippet with matches in `<mark>`. An empty query, or one that only excludes, finds
+nothing.
+
+`c.search` picks the adapter. `:postgres` uses full-text search with English stemming (`club`
+finds `clubs`; a stop word like `the` alone finds nothing) and ranks page titles over entry
+titles over text. `:like` works on any database and matches anywhere in a word (`pass` finds
+`password`), without stemming. `:auto`, the default, uses Postgres on Postgres and LIKE
+elsewhere. There's no search index: each search builds the text across entries, pages and
+sections, which help is small enough to scan, and an index on one table couldn't cover all three.
 
 ## Contexts: help for the page being shown
 
