@@ -560,6 +560,26 @@ caller reads as signed out. Pages are filtered by the visitor's roles.
 | GET | `/help/search?q=` | Matching pages with up to 3 entries each, snippets marked with `<mark>` |
 | POST | `/help/pages/:id/votes` | `{"helpful": true}` records or changes the visitor's vote (`201`) |
 
+Help editors (admins) also get the editor over JSON. Writes need `X-CSRF-Token`;
+deletes and moves answer `204`; a non-editor gets a `403`. Wrap every body in its
+object (`section`, `page`, `entry`, `context`): an unwrapped one is a `400`. Send
+`roles` as strings only, since a `null` entry is dropped. Each page in the outline
+carries its `views_count`, `helpful_count` and `unhelpful_count`. Images in an
+entry are Rails-specific (Action Text attachments from an Active Storage direct
+upload) and outside this contract.
+
+| Method | Path | Does |
+|---|---|---|
+| GET | `/help/sections` | The outline: every section, page, entry and context, and `available_roles` |
+| POST, PATCH, DELETE | `/help/sections`, `/help/sections/:id` | `{"section": {"title", "roles"}}`; an empty `roles` makes it public |
+| POST | `/help/sections/:id/pages` | `{"page": {"title", "roles"}}` |
+| PATCH, DELETE | `/help/pages/:id` | `{"page": {"title", "roles", "section_id"}}`; a new `section_id` moves it there, last |
+| POST | `/help/pages/:id/entries` | `{"entry": {"title", "body"}}`, `body` being rich-text HTML |
+| GET, PATCH, DELETE | `/help/entries/:id` | `GET` gives the editable `body` beside the readers' `body_html` |
+| POST | `/help/pages/:id/contexts` | `{"context": {"url": "/books/12"}}` stores its route pattern; `422` if it isn't an app page |
+| DELETE | `/help/contexts/:id` | |
+| PATCH | `/help/sections/:id/move`, `/help/pages/:id/move`, `/help/entries/:id/move` | `{"direction": "up"}` or `"down"` |
+
 A vote needs the `X-CSRF-Token` header, signed in or not: the page's
 `csrf_token`, or the one from `GET /api/v1/session` (the same session token).
 Signing in or out issues a new one, so fetch it again after, and remember that

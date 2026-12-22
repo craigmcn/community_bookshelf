@@ -58,6 +58,21 @@ To load Action Text's assets, override the empty partials `handbook/shared/_rich
 `Accept: application/json` for `/`), with entry bodies as rendered HTML. Editors see every page,
 and `?edit=1` adds edit links, with the page's views and votes.
 
+## Editing over JSON
+
+The editor answers JSON too, so a host's own front end can edit help. `GET /sections` is the
+outline (every section, page, entry and context, plus `available_roles`); sections, pages and
+entries take `POST`, `PATCH` and `DELETE` with the body wrapped as `section`, `page` or `entry`
+(`title`, `roles`, a page's `section_id`, an entry's rich-text `body`), and `PATCH .../move` with
+`{"direction": "up"}`. `GET /entries/:id` gives an entry's editable `body` (what Trix loads)
+beside the readers' `body_html`. `POST /pages/:id/contexts` takes `{"context": {"url": ...}}`.
+Errors follow the host API's shapes: a 403 `{"error"}` for a non-editor or a bad CSRF token, a 404
+`{"error"}`, a 400 `{"error"}` for a missing wrapper, and a 422 `{"errors": [...]}`. Deletes and
+moves answer 204. The engine turns off Rails' JSON parameter wrapping, so an unwrapped body is a
+400 rather than a save that silently drops an entry's rich-text body. Outline pages carry their
+view and vote counts. Images in a body are Active Storage attachments from a direct upload, which
+is Rails-specific and not part of the host's API contract.
+
 ## Votes and views
 
 Every page ends with "Was this page helpful?". `POST /pages/:id/votes` with `helpful=true` or

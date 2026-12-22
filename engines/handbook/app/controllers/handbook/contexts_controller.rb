@@ -21,26 +21,37 @@ module Handbook
     # Takes a pasted URL and stores its route's pattern, so /books/12 covers every book
     def create
       @page = Page.find(params[:page_id])
-      route = RouteRecognizer.call(params.dig(:context, :url).to_s)
-      unless route
-        return redirect_to edit_page_path(@page, anchor: "contexts"), alert: "That isn't a page in this app."
-      end
+      url = params.expect(context: [:url])[:url]
+      route = RouteRecognizer.call(url.is_a?(String) ? url : "")
+      return context_not_saved(["That isn't a page in this app."]) unless route
 
       context = @page.contexts.build(route.to_h)
-      if context.save
-        redirect_to edit_page_path(@page, anchor: "contexts"), notice: "This page now shows on #{context.pattern}."
-      else
-        redirect_to edit_page_path(@page, anchor: "contexts"), alert: "#{context.pattern}: #{context.errors.full_messages.to_sentence}."
+      return context_not_saved(context.errors.full_messages, pattern: context.pattern) unless context.save
+
+      respond_to do |format|
+        format.html { redirect_to edit_page_path(@page, anchor: "contexts"), notice: "This page now shows on #{context.pattern}." }
+        format.json { render json: context_json(context), status: :created }
       end
     end
 
     def destroy
       context = Context.find(params[:id])
       context.destroy!
-      redirect_to edit_page_path(context.page, anchor: "contexts"), notice: "Removed #{context.pattern}."
+      respond_to_destroy { redirect_to edit_page_path(context.page, anchor: "contexts"), notice: "Removed #{context.pattern}." }
     end
 
     private
+
+    # The edit form shows the problem above the list; JSON gets the API's validation shape
+    def context_not_saved(messages, pattern: nil)
+      respond_to do |format|
+        format.html do
+          alert = pattern ? "#{pattern}: #{messages.to_sentence}." : messages.to_sentence
+          redirect_to edit_page_path(@page, anchor: "contexts"), alert: alert
+        end
+        format.json { render json: {errors: messages}, status: :unprocessable_content }
+      end
+    end
 
     def lookup_error(message)
       respond_to do |format|

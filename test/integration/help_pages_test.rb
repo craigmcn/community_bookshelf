@@ -64,6 +64,17 @@ class HelpPagesTest < ActionDispatch::IntegrationTest
     assert_select "nav.navbar a[href='#{handbook.root_path}']", text: /Help/
   end
 
+  # Bullet runs here, not in the engine's tests, so this is where an outline query that loads
+  # more than the HTML uses (contexts are only in its JSON) shows up
+  test "an admin opens the editor's outline" do
+    @public_page.contexts.create!(pattern: "/books/:id", controller_path: "books", action_name: "show")
+    sign_in_as users(:admin)
+
+    get handbook.sections_path
+    assert_response :success
+    assert_select "h1", "Edit help"
+  end
+
   test "the entry editor loads Trix and the Action Text styles" do
     sign_in_as users(:admin)
 

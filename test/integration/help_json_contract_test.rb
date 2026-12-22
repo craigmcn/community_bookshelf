@@ -86,4 +86,76 @@ class HelpJsonContractTest < ActionDispatch::IntegrationTest
   ensure
     ActionController::Base.allow_forgery_protection = previous
   end
+
+  test "the editor's outline and section writes, as an admin" do
+    sign_in_as users(:admin)
+    get handbook.sections_path, headers: JSON_HEADERS
+    assert_response :success
+
+    post handbook.sections_path, params: {section: {title: "Clubs", roles: ["member"]}}, as: :json
+    assert_response :created
+    id = response.parsed_body["id"]
+    post handbook.sections_path, params: {section: {title: ""}}, as: :json
+    assert_response :unprocessable_content
+    post handbook.sections_path, params: {section: "Clubs"}, as: :json
+    assert_response :bad_request
+    patch handbook.section_path(id), params: {section: {roles: []}}, as: :json
+    assert_response :success
+    patch handbook.move_section_path(id), params: {direction: "up"}, as: :json
+    assert_response :no_content
+    patch handbook.move_section_path(id), params: {direction: "left"}, as: :json
+    assert_response :bad_request
+    delete handbook.section_path(id), as: :json
+    assert_response :no_content
+    delete handbook.section_path(id), as: :json
+    assert_response :not_found
+  end
+
+  test "page, entry and context writes, as an admin" do
+    sign_in_as users(:admin)
+    post handbook.section_pages_path(@page.section), params: {page: {title: "Lists"}}, as: :json
+    assert_response :created
+    page_id = response.parsed_body["id"]
+    patch handbook.page_path(page_id), params: {page: {roles: ["member"]}}, as: :json
+    assert_response :success
+    patch handbook.move_page_path(page_id), params: {direction: "up"}, as: :json
+    assert_response :no_content
+
+    post handbook.page_entries_path(page_id), params: {entry: {title: "Making a list", body: "<p>Choose <em>Lists</em>.</p>"}}, as: :json
+    assert_response :created
+    entry_id = response.parsed_body["id"]
+    get handbook.entry_path(entry_id), headers: JSON_HEADERS
+    assert_response :success
+    patch handbook.entry_path(entry_id), params: {entry: {body: "<p>Choose <strong>Lists</strong>.</p>"}}, as: :json
+    assert_response :success
+    patch handbook.entry_path(entry_id), params: {entry: {title: ""}}, as: :json
+    assert_response :unprocessable_content
+    patch handbook.move_entry_path(entry_id), params: {direction: "down"}, as: :json
+    assert_response :no_content
+    delete handbook.entry_path(entry_id), as: :json
+    assert_response :no_content
+
+    post handbook.page_contexts_path(page_id), params: {context: {url: "/shelves"}}, as: :json
+    assert_response :created
+    context_id = response.parsed_body["id"]
+    post handbook.page_contexts_path(page_id), params: {context: {url: "/nowhere"}}, as: :json
+    assert_response :unprocessable_content
+    post handbook.page_contexts_path(page_id), params: {url: "/shelves"}, as: :json
+    assert_response :bad_request
+    post handbook.page_entries_path(page_id), params: {title: "Bare", body: "<p>Lost?</p>"}, as: :json
+    assert_response :bad_request
+    delete handbook.context_path(context_id), as: :json
+    assert_response :no_content
+
+    delete handbook.page_path(page_id), as: :json
+    assert_response :no_content
+  end
+
+  test "editor JSON refuses a member with a 403" do
+    sign_in_as users(:member)
+    get handbook.sections_path, headers: JSON_HEADERS
+    assert_response :forbidden
+    patch handbook.page_path(@page), params: {page: {title: "Mine"}}, as: :json
+    assert_response :forbidden
+  end
 end
