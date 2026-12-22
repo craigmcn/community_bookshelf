@@ -108,4 +108,29 @@ class OpenapiContractTest < ActiveSupport::TestCase
     error = assert_raises(ArgumentError) { OpenapiContract.send(:strictify, doc, doc) }
     assert_match "both define id", error.message
   end
+
+  test "checks help paths under their own server, with or without a .json suffix" do
+    check("GET", "/help/pages/3-signing-in", 404, {error: "Not found"})
+    check("GET", "/help/search.json", 200, {query: "", results: []})
+    check("GET", "/help/", 200, {can_edit: false, most_viewed: [], most_helpful: [], sections: []})
+    error = assert_raises(Minitest::Assertion) { check("GET", "/help/search", 200, {query: ""}) }
+    assert_match "GET /help/search 200 doesn't match", error.message
+    # Help paths aren't under /api/v1, and API paths aren't at the root
+    assert_raises(Minitest::Assertion) { check("GET", "/api/v1/help/search", 200, {query: "", results: []}) }
+    assert_raises(Minitest::Assertion) { check("GET", "/readings", 401, {error: "x"}) }
+    # The API documents no suffix, so one there is still undocumented
+    assert_raises(Minitest::Assertion) { check("GET", "/api/v1/tags.json", 200, {tags: []}) }
+  end
+
+  test "holds only JSON requests for help to the spec, since the same URLs answer HTML" do
+    assert OpenapiContract.covers?(help_request("/help", :json))
+    assert OpenapiContract.covers?(help_request("/help/pages/1", :json))
+    assert_not OpenapiContract.covers?(help_request("/help/pages/1", :html))
+    assert_not OpenapiContract.covers?(help_request("/helpful", :json))
+    assert OpenapiContract.covers?(help_request("/api/v1/books", :html))
+  end
+
+  private
+
+  def help_request(path, format) = FakeRequest.new("GET", path).tap { it.define_singleton_method(:format) { Mime[format] } }
 end

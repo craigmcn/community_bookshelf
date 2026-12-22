@@ -23,6 +23,19 @@ class Api::CorsPolicyTest < ActiveSupport::TestCase
     assert_equal "true", headers["access-control-allow-credentials"]
   end
 
+  # Help is part of the SPA's contract (#311), served by the help engine outside /api/v1
+  test "an allow-listed origin may make credentialed help requests" do
+    app = Rack::Cors.new(->(_env) { [200, {}, ["ok"]] }) { ApiCorsConfig.apply(self, ["https://app.example.com"]) }
+
+    ["/help", "/help/pages/1/votes"].each do |path|
+      _status, headers, _body = app.call(Rack::MockRequest.env_for(path, "HTTP_ORIGIN" => "https://app.example.com"))
+      assert_equal "https://app.example.com", headers["access-control-allow-origin"], path
+      assert_equal "true", headers["access-control-allow-credentials"], path
+    end
+    _status, headers, _body = app.call(Rack::MockRequest.env_for("/helpful", "HTTP_ORIGIN" => "https://app.example.com"))
+    assert_nil headers["access-control-allow-origin"]
+  end
+
   test "an origin not on the list gets no CORS headers" do
     app = Rack::Cors.new(->(_env) { [200, {}, ["ok"]] }) { ApiCorsConfig.apply(self, ["https://app.example.com"]) }
     env = Rack::MockRequest.env_for("/api/v1/session", "HTTP_ORIGIN" => "https://evil.example.com")

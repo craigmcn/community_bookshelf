@@ -87,6 +87,8 @@ module Handbook
         path: page_path(@page),
         can_edit: help_editor?,
         vote: current_vote(@page)&.helpful,
+        # Votes need it, and a signed-out client has nowhere else to get one
+        csrf_token: form_authenticity_token,
         section: {id: @page.section.id, title: @page.section.title},
         entries: @entries.map do |entry|
           {id: entry.id, title: entry.title, anchor: entry.anchor, body_html: entry.rich_text_body.to_s}

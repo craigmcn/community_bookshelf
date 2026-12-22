@@ -1,6 +1,7 @@
 # Be sure to restart your server when you modify this file.
 
-# Only /api/v1/* is opened up — the rest of the app is server-rendered HTML
+# Only /api/v1/* and help (/help, whose JSON is in the same contract, #311) are opened up —
+# the rest of the app is server-rendered HTML
 # and has no business responding to cross-origin fetches. API requests carry
 # either a bearer token or, for the SPA, the session cookie (#219), so only an
 # explicit env-driven origin allowlist is used, never "*" — API_CORS_ORIGINS is a
@@ -32,6 +33,9 @@ module ApiCorsConfig
         # The SPA's cookie sign-in needs credentialed requests (#219). A "*" entry fails
         # allowed_origins at boot, as rack-cors itself refuses credentials with a wildcard.
         credentials: true
+
+      # A regexp, since rack-cors reads a plain "/help" as a prefix that also matches /helpful
+      resource %r{\A/help(?:/|\.json\z|\z)}, headers: :any, methods: [:get, :post, :options], credentials: true
     end
   end
 end

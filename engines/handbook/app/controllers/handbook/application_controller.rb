@@ -4,9 +4,22 @@ module Handbook
   class ApplicationController < ActionController::Base
     layout -> { Handbook.config.layout }
 
+    # Declared here, since an API-only host may not set it. JSON clients can be a browser app on
+    # another allowed origin, which Rails' Origin check refuses, so they're checked on the token
+    # alone, as the host's /api/v1 is; HTML forms keep Rails' full check and its 422.
+    protect_from_forgery with: :exception, unless: -> { request.format.json? }
+    before_action :verify_json_csrf_token!, if: -> { request.format.json? }
+
     helper_method :help_user, :help_roles, :help_editor?, :edit_mode?
 
     private
+
+    def verify_json_csrf_token!
+      return if !protect_against_forgery? || request.get? || request.head?
+      return if valid_authenticity_token?(session, request.headers["X-CSRF-Token"])
+
+      render json: {error: "Invalid CSRF token"}, status: :forbidden
+    end
 
     def help_user
       return @help_user if defined?(@help_user)

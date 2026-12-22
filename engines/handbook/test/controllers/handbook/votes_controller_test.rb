@@ -76,4 +76,50 @@ class Handbook::VotesControllerTest < ActionDispatch::IntegrationTest
 
     assert_select "#handbook-vote-status[role='status']", ""
   end
+
+  test "with forgery protection on, a JSON vote needs the page's csrf_token, and a bad one is a JSON 403" do
+    with_forgery_protection do
+      post handbook.page_votes_path(@page, format: :json), params: {helpful: true}
+      assert_response :forbidden
+      assert_equal({"error" => "Invalid CSRF token"}, response.parsed_body)
+
+      get handbook.page_path(@page, format: :json)
+      token = response.parsed_body.fetch("csrf_token")
+      post handbook.page_votes_path(@page, format: :json), params: {helpful: true}, headers: {"X-CSRF-Token" => token}
+      assert_response :created
+    end
+  end
+
+  # A browser app on another origin (bookshelf-spa) votes with the token; Rails' Origin check
+  # would refuse it, so JSON checks only the token, as the host's /api/v1 does
+  test "with forgery protection on, a JSON vote from another origin works with the token" do
+    with_forgery_protection do
+      get handbook.page_path(@page, format: :json)
+      token = response.parsed_body.fetch("csrf_token")
+      post handbook.page_votes_path(@page, format: :json), params: {helpful: true},
+        headers: {"X-CSRF-Token" => token, "Origin" => "http://localhost:3150"}
+      assert_response :created
+
+      post handbook.page_votes_path(@page, format: :json), params: {helpful: false}, headers: {"Origin" => "http://localhost:3150"}
+      assert_response :forbidden
+    end
+  end
+
+  test "with forgery protection on, an HTML vote without a token gets Rails' own 422" do
+    with_forgery_protection do
+      post handbook.page_votes_path(@page), params: {helpful: true}
+      assert_response :unprocessable_content
+      assert_equal 0, @page.votes.count
+    end
+  end
+
+  private
+
+  def with_forgery_protection
+    previous = ActionController::Base.allow_forgery_protection
+    ActionController::Base.allow_forgery_protection = true
+    yield
+  ensure
+    ActionController::Base.allow_forgery_protection = previous
+  end
 end
