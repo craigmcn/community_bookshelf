@@ -8,11 +8,12 @@ import "chartkick/chart.js"
 const TYPES = ["PieChart", "ColumnChart", "LineChart"]
 
 export default class extends Controller {
-  static values = { type: String, data: Object, options: Object }
+  static values = { type: String, data: Array, options: Object }
 
   connect() {
+    // A preview is replaced by the fresh page a moment later, which draws it then
+    if (document.documentElement.hasAttribute("data-turbo-preview")) return
     if (!TYPES.includes(this.typeValue)) return
-    this.element.style.lineHeight = ""
     this.chart = new Chartkick[this.typeValue](this.element, this.dataValue, this.optionsValue)
   }
 

@@ -32,11 +32,14 @@ test.describe("Stats", () => {
         await expect(card.locator("[data-controller=chart] canvas")).toBeVisible();
       }
 
-      // Back restores the page from Turbo's cache, where the controller draws the chart afresh
+      // Back restores Turbo's snapshot, whose canvases are blank copies: marked here, they must be redrawn
+      const charts = page.locator("[data-controller=chart] canvas");
+      await charts.evaluateAll((canvases) => canvases.forEach((canvas) => (canvas.dataset.stale = "1")));
       await page.getByRole("link", { name: "My Shelf" }).click();
       await expect(page.getByRole("heading", { name: "My Shelf" })).toBeVisible();
       await page.goBack();
-      await expect(page.locator("[data-controller=chart] canvas")).toHaveCount(2);
+      await expect(charts).toHaveCount(2);
+      await expect(page.locator("[data-controller=chart] canvas[data-stale]")).toHaveCount(0);
     } finally {
       await page.goto(readingUrl);
       page.once("dialog", (dialog) => dialog.accept());
