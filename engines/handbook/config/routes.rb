@@ -19,7 +19,7 @@ Handbook::Engine.routes.draw do
     resources :contexts, only: [:create]
   end
   resources :contexts, only: [:destroy]
-  resources :entries, only: [:edit, :update, :destroy] do
+  resources :entries, only: [:show, :edit, :update, :destroy] do
     patch :move, on: :member
   end
 end

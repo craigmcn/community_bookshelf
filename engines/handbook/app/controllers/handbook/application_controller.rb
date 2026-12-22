@@ -10,6 +10,14 @@ module Handbook
     protect_from_forgery with: :exception, unless: -> { request.format.json? }
     before_action :verify_json_csrf_token!, if: -> { request.format.json? }
 
+    # JSON clients get the host API's error shapes; HTML keeps Rails' own 404 and 400 pages
+    rescue_from ActiveRecord::RecordNotFound do |error|
+      request.format.json? ? render(json: {error: "Not found"}, status: :not_found) : raise(error)
+    end
+    rescue_from ActionController::ParameterMissing do |error|
+      request.format.json? ? render(json: {error: error.message}, status: :bad_request) : raise(error)
+    end
+
     helper_method :help_user, :help_roles, :help_editor?, :edit_mode?
 
     private
@@ -36,7 +44,9 @@ module Handbook
     end
 
     def require_help_editor!
-      head :forbidden unless help_editor?
+      return if help_editor?
+
+      request.format.json? ? render(json: {error: "Only help editors can do that"}, status: :forbidden) : head(:forbidden)
     end
 
     # Editors see every page, restricted or not, so they can edit it

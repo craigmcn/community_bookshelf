@@ -1318,6 +1318,210 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/ErrorMessage"}
+    patch:
+      tags: [Help]
+      security: [{cookieAuth: []}]
+      summary: Rename a page, change its roles, or move it to another section (where it goes last)
+      parameters:
+        - $ref: "#/components/parameters/HelpCsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/HelpPageInput"}
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/HelpEditorPage"}
+        "400": {$ref: "#/components/responses/HelpBadRequest"}
+        "403": {$ref: "#/components/responses/HelpEditorForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "422": {$ref: "#/components/responses/ValidationFailed"}
+    delete:
+      tags: [Help]
+      security: [{cookieAuth: []}]
+      summary: Delete a page, with its entries
+      parameters:
+        - $ref: "#/components/parameters/HelpCsrfToken"
+      responses:
+        "204": {description: No Content}
+        "403": {$ref: "#/components/responses/HelpEditorForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /help/pages/{id}/move:
+    servers: [{url: /}]
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+    patch:
+      tags: [Help]
+      security: [{cookieAuth: []}]
+      summary: Move a page up or down among its siblings
+      parameters:
+        - $ref: "#/components/parameters/HelpCsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/HelpMoveInput"}
+      responses:
+        "204": {description: No Content}
+        "400": {$ref: "#/components/responses/HelpBadRequest"}
+        "403": {$ref: "#/components/responses/HelpEditorForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /help/pages/{page_id}/entries:
+    servers: [{url: /}]
+    parameters:
+      - name: page_id
+        in: path
+        required: true
+        schema: {type: string}
+    post:
+      tags: [Help]
+      security: [{cookieAuth: []}]
+      summary: Add an entry to a page (it goes last)
+      parameters:
+        - $ref: "#/components/parameters/HelpCsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/HelpEntryInput"}
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/HelpEntry"}
+        "400": {$ref: "#/components/responses/HelpBadRequest"}
+        "403": {$ref: "#/components/responses/HelpEditorForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "422": {$ref: "#/components/responses/ValidationFailed"}
+  /help/pages/{page_id}/contexts:
+    servers: [{url: /}]
+    parameters:
+      - name: page_id
+        in: path
+        required: true
+        schema: {type: string}
+    post:
+      tags: [Help]
+      security: [{cookieAuth: []}]
+      summary: Show a page on an app page, from a pasted URL (stored as its route pattern, so /books/12 covers every book)
+      parameters:
+        - $ref: "#/components/parameters/HelpCsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/HelpContextInput"}
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/HelpContext"}
+        "400": {$ref: "#/components/responses/HelpBadRequest"}
+        "403": {$ref: "#/components/responses/HelpEditorForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "422":
+          description: Not a page in this app, or the page already has that pattern
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ErrorMessages"}
+  /help/contexts/{id}:
+    servers: [{url: /}]
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+    delete:
+      tags: [Help]
+      security: [{cookieAuth: []}]
+      summary: Stop showing a page on an app page
+      parameters:
+        - $ref: "#/components/parameters/HelpCsrfToken"
+      responses:
+        "204": {description: No Content}
+        "403": {$ref: "#/components/responses/HelpEditorForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /help/entries/{id}:
+    servers: [{url: /}]
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+    get:
+      tags: [Help]
+      security: [{cookieAuth: []}]
+      summary: An entry with its editable body
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/HelpEntry"}
+        "403": {$ref: "#/components/responses/HelpEditorForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+    patch:
+      tags: [Help]
+      security: [{cookieAuth: []}]
+      summary: Change an entry's title or body
+      parameters:
+        - $ref: "#/components/parameters/HelpCsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/HelpEntryInput"}
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/HelpEntry"}
+        "400": {$ref: "#/components/responses/HelpBadRequest"}
+        "403": {$ref: "#/components/responses/HelpEditorForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "422": {$ref: "#/components/responses/ValidationFailed"}
+    delete:
+      tags: [Help]
+      security: [{cookieAuth: []}]
+      summary: Delete an entry
+      parameters:
+        - $ref: "#/components/parameters/HelpCsrfToken"
+      responses:
+        "204": {description: No Content}
+        "403": {$ref: "#/components/responses/HelpEditorForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /help/entries/{id}/move:
+    servers: [{url: /}]
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+    patch:
+      tags: [Help]
+      security: [{cookieAuth: []}]
+      summary: Move a entry up or down among its siblings
+      parameters:
+        - $ref: "#/components/parameters/HelpCsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/HelpMoveInput"}
+      responses:
+        "204": {description: No Content}
+        "400": {$ref: "#/components/responses/HelpBadRequest"}
+        "403": {$ref: "#/components/responses/HelpEditorForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
   /help/pages/{page_id}/votes:
     servers: [{url: /}]
     parameters:
@@ -1373,6 +1577,128 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/ErrorMessage"}
+  /help/sections:
+    servers: [{url: /}]
+    get:
+      tags: [Help]
+      security: [{cookieAuth: []}]
+      summary: The editor's outline (every section, page, entry and context, whatever their roles)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/HelpOutline"}
+        "403": {$ref: "#/components/responses/HelpEditorForbidden"}
+    post:
+      tags: [Help]
+      security: [{cookieAuth: []}]
+      summary: Add a section (it goes last)
+      parameters:
+        - $ref: "#/components/parameters/HelpCsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/HelpSectionInput"}
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/HelpSection"}
+        "400": {$ref: "#/components/responses/HelpBadRequest"}
+        "403": {$ref: "#/components/responses/HelpEditorForbidden"}
+        "422": {$ref: "#/components/responses/ValidationFailed"}
+  /help/sections/{id}:
+    servers: [{url: /}]
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+    patch:
+      tags: [Help]
+      security: [{cookieAuth: []}]
+      summary: Rename a section or change its roles (an empty list makes it public)
+      parameters:
+        - $ref: "#/components/parameters/HelpCsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/HelpSectionInput"}
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/HelpSection"}
+        "400": {$ref: "#/components/responses/HelpBadRequest"}
+        "403": {$ref: "#/components/responses/HelpEditorForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "422": {$ref: "#/components/responses/ValidationFailed"}
+    delete:
+      tags: [Help]
+      security: [{cookieAuth: []}]
+      summary: Delete a section, with its pages and their entries
+      parameters:
+        - $ref: "#/components/parameters/HelpCsrfToken"
+      responses:
+        "204": {description: No Content}
+        "403": {$ref: "#/components/responses/HelpEditorForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /help/sections/{id}/move:
+    servers: [{url: /}]
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+    patch:
+      tags: [Help]
+      security: [{cookieAuth: []}]
+      summary: Move a section up or down among its siblings
+      parameters:
+        - $ref: "#/components/parameters/HelpCsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/HelpMoveInput"}
+      responses:
+        "204": {description: No Content}
+        "400": {$ref: "#/components/responses/HelpBadRequest"}
+        "403": {$ref: "#/components/responses/HelpEditorForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /help/sections/{section_id}/pages:
+    servers: [{url: /}]
+    parameters:
+      - name: section_id
+        in: path
+        required: true
+        schema: {type: string}
+    post:
+      tags: [Help]
+      security: [{cookieAuth: []}]
+      summary: Add a page to a section (it goes last)
+      parameters:
+        - $ref: "#/components/parameters/HelpCsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/HelpPageInput"}
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/HelpEditorPage"}
+        "400": {$ref: "#/components/responses/HelpBadRequest"}
+        "403": {$ref: "#/components/responses/HelpEditorForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "422": {$ref: "#/components/responses/ValidationFailed"}
   /help/context:
     servers: [{url: /}]
     get:
@@ -1475,6 +1801,13 @@ components:
       description: Required when authenticating with cookieAuth; ignored with bearerAuth.
       schema: {type: string}
 
+    HelpCsrfToken:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      description: A help page's csrf_token, or the one from GET /session
+      schema: {type: string}
+
   responses:
     Unauthorized:
       description: Missing or invalid token, or not signed in
@@ -1498,6 +1831,16 @@ components:
           schema: {$ref: "#/components/schemas/ErrorMessage"}
     Forbidden:
       description: Authenticated, but not allowed to do this, the token lacks the required scope, or (with cookieAuth) an invalid CSRF token
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/ErrorMessage"}
+    HelpBadRequest:
+      description: The body is missing its wrapper object (e.g. section), or a move has no up/down direction
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/ErrorMessage"}
+    HelpEditorForbidden:
+      description: Not a help editor (signed out included), or a missing or invalid CSRF token
       content:
         application/json:
           schema: {$ref: "#/components/schemas/ErrorMessage"}
@@ -1546,6 +1889,121 @@ components:
       properties:
         email: {type: string}
         password: {type: string}
+    HelpRoles:
+      type: array
+      description: Who may read it; empty means everyone, signed out included. Names come from the outline's available_roles.
+      items: {type: string}
+    HelpSection:
+      type: object
+      required: [id, title, roles, position]
+      properties:
+        id: {type: integer}
+        title: {type: string}
+        roles: {$ref: "#/components/schemas/HelpRoles"}
+        position: {type: integer}
+    HelpContext:
+      type: object
+      required: [id, page_id, pattern]
+      properties:
+        id: {type: integer}
+        page_id: {type: integer}
+        pattern: {type: string, description: "The app route it covers, e.g. /books/:id"}
+    HelpEditorPage:
+      type: object
+      required: [id, section_id, title, roles, position, path, contexts]
+      properties:
+        id: {type: integer}
+        section_id: {type: integer}
+        title: {type: string}
+        roles: {$ref: "#/components/schemas/HelpRoles"}
+        position: {type: integer}
+        path: {type: string}
+        contexts:
+          type: array
+          items: {$ref: "#/components/schemas/HelpContext"}
+    HelpEntrySummary:
+      type: object
+      required: [id, page_id, title, position, anchor]
+      properties:
+        id: {type: integer}
+        page_id: {type: integer}
+        title: {type: string}
+        position: {type: integer}
+        anchor: {type: string}
+    HelpEntry:
+      allOf:
+        - $ref: "#/components/schemas/HelpEntrySummary"
+        - type: object
+          required: [body, body_html]
+          properties:
+            body: {type: string, description: "The editable rich-text HTML, as Trix loads it"}
+            body_html: {type: string, description: "The HTML readers get"}
+    HelpOutline:
+      type: object
+      required: [available_roles, sections]
+      properties:
+        available_roles: {type: array, items: {type: string}}
+        sections:
+          type: array
+          items:
+            allOf:
+              - $ref: "#/components/schemas/HelpSection"
+              - type: object
+                required: [pages]
+                properties:
+                  pages:
+                    type: array
+                    items:
+                      allOf:
+                        - $ref: "#/components/schemas/HelpEditorPage"
+                        - type: object
+                          required: [entries]
+                          properties:
+                            entries:
+                              type: array
+                              items: {$ref: "#/components/schemas/HelpEntrySummary"}
+    HelpSectionInput:
+      type: object
+      required: [section]
+      properties:
+        section:
+          type: object
+          properties:
+            title: {type: string}
+            roles: {$ref: "#/components/schemas/HelpRoles"}
+    HelpPageInput:
+      type: object
+      required: [page]
+      properties:
+        page:
+          type: object
+          properties:
+            title: {type: string}
+            roles: {$ref: "#/components/schemas/HelpRoles"}
+            section_id: {type: integer, description: "Moves the page there (update only)"}
+    HelpEntryInput:
+      type: object
+      required: [entry]
+      properties:
+        entry:
+          type: object
+          properties:
+            title: {type: string}
+            body: {type: string, description: "Rich-text HTML; images are Active Storage attachments uploaded by a help editor"}
+    HelpContextInput:
+      type: object
+      required: [context]
+      properties:
+        context:
+          type: object
+          required: [url]
+          properties:
+            url: {type: string, description: "A path or full URL in the app"}
+    HelpMoveInput:
+      type: object
+      required: [direction]
+      properties:
+        direction: {type: string, enum: [up, down]}
     HelpPageSummary:
       type: object
       required: [id, title, path]
