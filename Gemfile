@@ -45,9 +45,6 @@ gem "rack-attack"
 # CORS support for the JSON API, so browser-based third-party clients can call it cross-origin
 gem "rack-cors"
 
-# Charts (stats & analytics pages)
-gem "chartkick"
-
 # Grouping records by time period (for chart trend data)
 gem "groupdate"
 

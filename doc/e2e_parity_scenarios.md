@@ -106,3 +106,8 @@ an issue in each).
 - member can create a list and save a book to it from the book page
 - member can remove a book from a list
 - member can remove a book from the list's page
+
+## stats
+
+- member's stats draw their charts once they finish a book
+- admin dashboard draws its trend charts
