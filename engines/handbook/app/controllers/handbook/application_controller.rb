@@ -4,6 +4,10 @@ module Handbook
   class ApplicationController < ActionController::Base
     layout -> { Handbook.config.layout }
 
+    # JSON bodies are wrapped by the client, as the API contract says: Rails' wrapping includes
+    # only columns, so an unwrapped entry body would be silently dropped
+    wrap_parameters false
+
     # Declared here, since an API-only host may not set it. JSON clients can be a browser app on
     # another allowed origin, which Rails' Origin check refuses, so they're checked on the token
     # alone, as the host's /api/v1 is; HTML forms keep Rails' full check and its 422.

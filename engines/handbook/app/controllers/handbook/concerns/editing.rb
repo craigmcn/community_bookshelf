@@ -50,7 +50,8 @@ module Handbook
       def editor_page_json(page)
         {
           id: page.id, section_id: page.section_id, title: page.title, roles: page.roles, position: page.position,
-          path: page_path(page), contexts: page.contexts.sort_by(&:pattern).map { context_json(it) }
+          path: page_path(page), contexts: page.contexts.sort_by(&:pattern).map { context_json(it) },
+          views_count: page.views_count, helpful_count: page.helpful_count, unhelpful_count: page.unhelpful_count
         }
       end
 

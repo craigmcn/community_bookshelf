@@ -68,7 +68,10 @@ entries take `POST`, `PATCH` and `DELETE` with the body wrapped as `section`, `p
 beside the readers' `body_html`. `POST /pages/:id/contexts` takes `{"context": {"url": ...}}`.
 Errors follow the host API's shapes: a 403 `{"error"}` for a non-editor or a bad CSRF token, a 404
 `{"error"}`, a 400 `{"error"}` for a missing wrapper, and a 422 `{"errors": [...]}`. Deletes and
-moves answer 204. Images in a body are Active Storage attachments, uploaded the host's way.
+moves answer 204. The engine turns off Rails' JSON parameter wrapping, so an unwrapped body is a
+400 rather than a save that silently drops an entry's rich-text body. Outline pages carry their
+view and vote counts. Images in a body are Active Storage attachments from a direct upload, which
+is Rails-specific and not part of the host's API contract.
 
 ## Votes and views
 

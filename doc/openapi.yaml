@@ -1509,7 +1509,7 @@ paths:
     patch:
       tags: [Help]
       security: [{cookieAuth: []}]
-      summary: Move a entry up or down among its siblings
+      summary: Move an entry up or down among its siblings
       parameters:
         - $ref: "#/components/parameters/HelpCsrfToken"
       requestBody:
@@ -1805,7 +1805,7 @@ components:
       name: X-CSRF-Token
       in: header
       required: true
-      description: A help page's csrf_token, or the one from GET /session
+      description: A help page's csrf_token, or the one from GET /api/v1/session
       schema: {type: string}
 
   responses:
@@ -1835,7 +1835,7 @@ components:
         application/json:
           schema: {$ref: "#/components/schemas/ErrorMessage"}
     HelpBadRequest:
-      description: The body is missing its wrapper object (e.g. section), or a move has no up/down direction
+      description: The body isn't wrapped in its object (section, page, entry or context; an unwrapped body isn't accepted), or a move has no up/down direction
       content:
         application/json:
           schema: {$ref: "#/components/schemas/ErrorMessage"}
@@ -1891,7 +1891,7 @@ components:
         password: {type: string}
     HelpRoles:
       type: array
-      description: Who may read it; empty means everyone, signed out included. Names come from the outline's available_roles.
+      description: "Who may read it; empty means everyone, signed out included. Names come from the outline's available_roles. A null entry is dropped (Rails reads [null] as []), so send only strings."
       items: {type: string}
     HelpSection:
       type: object
@@ -1910,7 +1910,7 @@ components:
         pattern: {type: string, description: "The app route it covers, e.g. /books/:id"}
     HelpEditorPage:
       type: object
-      required: [id, section_id, title, roles, position, path, contexts]
+      required: [id, section_id, title, roles, position, path, contexts, views_count, helpful_count, unhelpful_count]
       properties:
         id: {type: integer}
         section_id: {type: integer}
@@ -1921,6 +1921,9 @@ components:
         contexts:
           type: array
           items: {$ref: "#/components/schemas/HelpContext"}
+        views_count: {type: integer, description: "Reads, counted once per page per session in 30 minutes"}
+        helpful_count: {type: integer}
+        unhelpful_count: {type: integer}
     HelpEntrySummary:
       type: object
       required: [id, page_id, title, position, anchor]
@@ -1989,7 +1992,7 @@ components:
           type: object
           properties:
             title: {type: string}
-            body: {type: string, description: "Rich-text HTML; images are Active Storage attachments uploaded by a help editor"}
+            body: {type: string, description: "Rich-text HTML. Images are Rails-specific and not part of this contract: Action Text <action-text-attachment> tags from an Active Storage direct upload (POST /rails/active_storage/direct_uploads, help editors only)."}
     HelpContextInput:
       type: object
       required: [context]

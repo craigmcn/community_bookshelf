@@ -31,6 +31,23 @@ class Handbook::EditorJsonTest < ActionDispatch::IntegrationTest
     assert_equal [{"id" => page["contexts"].sole["id"], "page_id" => page["id"], "pattern" => "/readings"}], page["contexts"]
     entry = body["sections"].first["pages"].first["entries"].first
     assert_equal %w[anchor id page_id position title], entry.keys.sort
+    # The stats the HTML editor shows on a page in edit mode
+    assert_equal({"views_count" => 0, "helpful_count" => 0, "unhelpful_count" => 0},
+      page.slice("views_count", "helpful_count", "unhelpful_count"))
+  end
+
+  test "editor writes need the CSRF token too, with forgery protection on" do
+    previous = ActionController::Base.allow_forgery_protection
+    ActionController::Base.allow_forgery_protection = true
+    assert_equal({"error" => "Invalid CSRF token"}, json(:post, handbook.sections_path(format: :json), {section: {title: "Clubs"}}))
+    assert_response :forbidden
+
+    token = json(:get, handbook.page_path(handbook_pages(:signing_in), format: :json))["csrf_token"]
+    post handbook.sections_path(format: :json), params: {section: {title: "Clubs"}}, as: :json,
+      headers: EDITOR.merge("X-CSRF-Token" => token)
+    assert_response :created
+  ensure
+    ActionController::Base.allow_forgery_protection = previous
   end
 
   test "sections: create, update, move and delete, with errors in the API's shapes" do
@@ -40,7 +57,10 @@ class Handbook::EditorJsonTest < ActionDispatch::IntegrationTest
 
     assert_equal ["Title can't be blank"], json(:post, handbook.sections_path(format: :json), {section: {title: ""}})["errors"]
     assert_response :unprocessable_content
-    # A bare {"title": ...} would be wrapped as section (Rails' ParamsWrapper), so send a string
+    # Not wrapped for the client (Rails' ParamsWrapper would drop an entry's body), so a bare
+    # body is a 400, as the spec says
+    assert_match "section", json(:post, handbook.sections_path(format: :json), {title: "Clubs"})["error"]
+    assert_response :bad_request
     assert_match "section", json(:post, handbook.sections_path(format: :json), {section: "Clubs"})["error"]
     assert_response :bad_request
 
@@ -88,6 +108,8 @@ class Handbook::EditorJsonTest < ActionDispatch::IntegrationTest
     assert_equal "entry-#{created["id"]}", created["anchor"]
     assert_includes created["body"], "<strong>signed in</strong>"
     assert_includes created["body_html"], "<strong>signed in</strong>"
+    json(:post, handbook.page_entries_path(page, format: :json), {title: "Bare", body: "<p>Lost?</p>"})
+    assert_response :bad_request
 
     shown = json(:get, handbook.entry_path(created["id"], format: :json))
     assert_equal created, shown
@@ -116,8 +138,10 @@ class Handbook::EditorJsonTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     json(:post, handbook.page_contexts_path(page, format: :json), {context: {url: "/books/99"}})
     assert_response :unprocessable_content
-    json(:post, handbook.page_contexts_path(page, format: :json), {context: {url: {x: 1}}})
-    assert_response :unprocessable_content
+    [{context: {url: {x: 1}}}, {context: "x"}, {context: ["x"]}, {url: "/books/1"}].each do |params|
+      json(:post, handbook.page_contexts_path(page, format: :json), params)
+      assert_response :bad_request, params.inspect
+    end
 
     json(:delete, handbook.context_path(created["id"], format: :json))
     assert_response :no_content

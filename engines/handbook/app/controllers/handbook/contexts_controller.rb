@@ -21,7 +21,7 @@ module Handbook
     # Takes a pasted URL and stores its route's pattern, so /books/12 covers every book
     def create
       @page = Page.find(params[:page_id])
-      url = params.dig(:context, :url)
+      url = params.expect(context: [:url])[:url]
       route = RouteRecognizer.call(url.is_a?(String) ? url : "")
       return context_not_saved(["That isn't a page in this app."]) unless route
 

@@ -561,7 +561,12 @@ caller reads as signed out. Pages are filtered by the visitor's roles.
 | POST | `/help/pages/:id/votes` | `{"helpful": true}` records or changes the visitor's vote (`201`) |
 
 Help editors (admins) also get the editor over JSON. Writes need `X-CSRF-Token`;
-deletes and moves answer `204`; a non-editor gets a `403`.
+deletes and moves answer `204`; a non-editor gets a `403`. Wrap every body in its
+object (`section`, `page`, `entry`, `context`): an unwrapped one is a `400`. Send
+`roles` as strings only, since a `null` entry is dropped. Each page in the outline
+carries its `views_count`, `helpful_count` and `unhelpful_count`. Images in an
+entry are Rails-specific (Action Text attachments from an Active Storage direct
+upload) and outside this contract.
 
 | Method | Path | Does |
 |---|---|---|

@@ -140,6 +140,10 @@ class HelpJsonContractTest < ActionDispatch::IntegrationTest
     context_id = response.parsed_body["id"]
     post handbook.page_contexts_path(page_id), params: {context: {url: "/nowhere"}}, as: :json
     assert_response :unprocessable_content
+    post handbook.page_contexts_path(page_id), params: {url: "/shelves"}, as: :json
+    assert_response :bad_request
+    post handbook.page_entries_path(page_id), params: {title: "Bare", body: "<p>Lost?</p>"}, as: :json
+    assert_response :bad_request
     delete handbook.context_path(context_id), as: :json
     assert_response :no_content
 
