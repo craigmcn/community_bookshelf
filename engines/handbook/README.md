@@ -67,7 +67,9 @@ Votes are rate-limited to 20 a minute per IP, through the controller's cache sto
 `/pages/:id` includes the reader's `vote` (`true`, `false` or `null`). The engine's controllers
 declare Rails' forgery protection themselves (an API-only host may not), so a JSON client sends
 `X-CSRF-Token` with the page JSON's `csrf_token`, signed in or not; a missing or bad one is a 403
-`{"error": "Invalid CSRF token"}` (HTML keeps Rails' own 422).
+`{"error": "Invalid CSRF token"}`. JSON is checked on the token alone, not the `Origin` header,
+so a browser app on another origin (one the host's CORS allows) can vote; HTML forms keep Rails'
+full check and its 422.
 
 - A visitor who votes signed out and then signs in can vote again, as themselves.
 - Votes aren't tied to the host's users table, so deleting a user leaves their votes counted.

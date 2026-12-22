@@ -560,8 +560,13 @@ caller reads as signed out. Pages are filtered by the visitor's roles.
 | GET | `/help/search?q=` | Matching pages with up to 3 entries each, snippets marked with `<mark>` |
 | POST | `/help/pages/:id/votes` | `{"helpful": true}` records or changes the visitor's vote (`201`) |
 
-A vote needs the `X-CSRF-Token` header, signed in or not: use the page's
-`csrf_token`. Votes are limited to 20 a minute per IP.
+A vote needs the `X-CSRF-Token` header, signed in or not: the page's
+`csrf_token`, or the one from `GET /api/v1/session` (the same session token).
+Signing in or out issues a new one, so fetch it again after, and remember that
+fetching a page counts a view. Votes are limited to 20 a minute per IP, and that
+`429` has no `X-RateLimit-*` headers. CORS covers `/help` like `/api/v1`, and
+generated clients may ignore the spec's path-level server for help, so call
+`/help` from the host root.
 
 ## Rate limits
 

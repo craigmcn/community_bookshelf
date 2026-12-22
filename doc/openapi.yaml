@@ -19,9 +19,11 @@ info:
     which aren't repeated on each one.
 
     Help (the help engine) is served at /help, outside /api/v1, so its paths
-    override the server. They answer JSON when sent Accept: application/json,
-    read the session cookie only (an Authorization header is ignored, so a
-    token caller reads as signed out), and work signed out too.
+    override the server with the host root. Many client generators ignore a
+    path-level server, so call /help paths from the host root yourself. They
+    answer JSON when sent Accept: application/json, read the session cookie
+    only (an Authorization header is ignored, so a token caller reads as
+    signed out), and work signed out too. CORS covers them like /api/v1.
 x-common-responses:
   "400": {$ref: "#/components/responses/NulByte"}
   "429": {$ref: "#/components/responses/RateLimited"}
@@ -1329,7 +1331,9 @@ paths:
       description: |
         A signed-in voter votes as themselves; a signed-out one by a permanent handbook_voter
         cookie that the first vote sets. One vote per voter per page. Rate-limited per IP
-        (20 a minute). Send the X-CSRF-Token header with the page's csrf_token, signed in or not.
+        (20 a minute); that 429 has no X-RateLimit-* headers. Send the X-CSRF-Token header,
+        signed in or not: the page's csrf_token, or the one from GET /session (they're the
+        same session token). Signing in or out issues a new one, so fetch it again after.
       security: [{}, {cookieAuth: []}]
       parameters:
         - name: X-CSRF-Token
@@ -1581,7 +1585,7 @@ components:
         path: {type: string}
         can_edit: {type: boolean}
         vote: {type: boolean, nullable: true, description: "The visitor's answer, or null if they haven't voted"}
-        csrf_token: {type: string, description: Send as X-CSRF-Token when voting}
+        csrf_token: {type: string, description: "Send as X-CSRF-Token when voting; signing in or out replaces it"}
         section:
           type: object
           required: [id, title]

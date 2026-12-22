@@ -63,7 +63,18 @@ class HelpJsonContractTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "a NUL byte in a help JSON request is a 400 in the API's error shape" do
+    get handbook.search_path(q: "sign\0in"), headers: JSON_HEADERS
+    assert_response :bad_request
+    assert_equal({"error" => "Request contains a null byte"}, response.parsed_body)
+
+    # The HTML help pages keep the HTML error page
+    get handbook.search_path(q: "sign\0in")
+    assert_equal "text/html", response.media_type
+  end
+
   test "a vote without the page's csrf_token is a 403, with forgery protection on" do
+    previous = ActionController::Base.allow_forgery_protection
     ActionController::Base.allow_forgery_protection = true
     post handbook.page_votes_path(@page), params: {helpful: true}, as: :json
     assert_response :forbidden
@@ -73,6 +84,6 @@ class HelpJsonContractTest < ActionDispatch::IntegrationTest
       headers: {"X-CSRF-Token" => response.parsed_body["csrf_token"]}
     assert_response :created
   ensure
-    ActionController::Base.allow_forgery_protection = false
+    ActionController::Base.allow_forgery_protection = previous
   end
 end

@@ -118,6 +118,8 @@ class OpenapiContractTest < ActiveSupport::TestCase
     # Help paths aren't under /api/v1, and API paths aren't at the root
     assert_raises(Minitest::Assertion) { check("GET", "/api/v1/help/search", 200, {query: "", results: []}) }
     assert_raises(Minitest::Assertion) { check("GET", "/readings", 401, {error: "x"}) }
+    # The API documents no suffix, so one there is still undocumented
+    assert_raises(Minitest::Assertion) { check("GET", "/api/v1/tags.json", 200, {tags: []}) }
   end
 
   test "holds only JSON requests for help to the spec, since the same URLs answer HTML" do

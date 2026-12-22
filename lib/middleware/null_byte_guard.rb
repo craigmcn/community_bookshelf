@@ -4,6 +4,8 @@
 class NullByteGuard
   NULL_BYTE = "\0"
   API_PATH = %r{\A/api/}
+  # The help engine's mount; its JSON is part of the API contract too (#311)
+  HELP_PATH = %r{\A/help(?:/|\.json\z|\z)}
   # Malformed bodies/queries: let Rails respond to those itself, as it did before this guard.
   PARSE_ERRORS = [
     ActionController::BadRequest,
@@ -45,6 +47,12 @@ class NullByteGuard
     end
   end
 
+  def json_error?(env)
+    path = env["PATH_INFO"]
+    API_PATH.match?(path) ||
+      (HELP_PATH.match?(path) && (path.end_with?(".json") || env["HTTP_ACCEPT"].to_s.include?("application/json")))
+  end
+
   def bad_request(env)
     # Rack::TempfileReaper sits downstream and never sees this response, so close any
     # multipart upload tempfiles the parse created rather than leaving them open until GC.
@@ -52,7 +60,7 @@ class NullByteGuard
     # No controller runs, so nothing else logs the outcome. Param, cookie and header values stay out of the log.
     Rails.logger.info("NullByteGuard: 400 for #{env["REQUEST_METHOD"]} #{env["PATH_INFO"].inspect} (null byte in request)")
 
-    if API_PATH.match?(env["PATH_INFO"])
+    if json_error?(env)
       [400, {"content-type" => "application/json"}, [{error: "Request contains a null byte"}.to_json]]
     else
       [400, {"content-type" => "text/html; charset=utf-8"}, [Rails.public_path.join("400.html").read]]

@@ -18,8 +18,9 @@ module OpenapiContract
     def check!(request, response)
       return if request.request_method == "OPTIONS" # CORS preflight, answered by Rack::Cors
 
-      # A .json suffix picks the format, as Accept does, and the help home's own path is /help/
-      path = request.path.delete_suffix(".json").delete_suffix("/")
+      # On help, a .json suffix picks the format as Accept does, and the home's own path is /help/
+      path = request.path
+      path = path.delete_suffix(".json").delete_suffix("/") unless path.start_with?("#{PREFIX}/")
       operation, template = find_operation(request.request_method.downcase, path)
       status = response.status.to_s
       unless operation
