@@ -10,6 +10,9 @@ application.register("auto-submit", AutoSubmitController)
 import BookSearchController from "./book_search_controller"
 application.register("book-search", BookSearchController)
 
+import ChartController from "./chart_controller"
+application.register("chart", ChartController)
+
 import HandbookPanelController from "./handbook_panel_controller"
 application.register("handbook-panel", HandbookPanelController)
 

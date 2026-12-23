@@ -29,6 +29,9 @@ class StatsControllerTest < ActionDispatch::IntegrationTest
     assert_select "p", text: /Finish a book to start tracking your pace/, count: 0
     assert_select "p", text: /Finish a book with a page count/, count: 0
     assert_includes @response.body, tag.name
+    # Drawn by the chart controller: the CSP would block an inline script (#306)
+    assert_select "[data-controller=chart]", 3
+    assert_select "script:not([src])", 0
   end
 
   test "a finished reading without a page count still shows the pace chart but not the pages chart" do

@@ -23,6 +23,9 @@ class Admin::DashboardControllerTest < ActionDispatch::IntegrationTest
     get admin_root_url
     assert_response :success
     assert_select "h3", text: "Trends"
+    # Drawn by the chart controller: the CSP would block an inline script (#306)
+    assert_select "[data-controller=chart][data-chart-type-value=LineChart]", 3
+    assert_select "script:not([src])", 0
   end
 
   # The fixtures give only one book readings, and Bullet needs two to flag a per-book count (#256).
