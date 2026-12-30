@@ -7,15 +7,23 @@ export default class extends Controller {
   static targets = ["item", "more", "menuItem"]
 
   connect() {
-    // Watches the row and the list's neighbours, not the list itself, which resizes as links hide
-    this.resizeObserver = new ResizeObserver(() => this.render())
+    // The row and its menus change the free space; the list's own items change what must fit
+    // (e.g. a late-loading icon). Rendering a frame later keeps our own hiding out of the observer's loop
+    this.resizeObserver = new ResizeObserver(() => this.scheduleRender())
     const row = this.element.parentElement
-    ;[row, ...row.children].filter((el) => el !== this.element).forEach((el) => this.resizeObserver.observe(el))
+    const watched = [row, ...row.children, ...this.element.children].filter((el) => el !== this.element)
+    watched.forEach((el) => this.resizeObserver.observe(el))
     this.render()
   }
 
   disconnect() {
     this.resizeObserver?.disconnect()
+    cancelAnimationFrame(this.frame)
+  }
+
+  scheduleRender() {
+    cancelAnimationFrame(this.frame)
+    this.frame = requestAnimationFrame(() => this.render())
   }
 
   render() {

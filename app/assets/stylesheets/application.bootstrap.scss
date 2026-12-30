@@ -86,6 +86,9 @@ body {
   }
 
   .dropdown-item .fasl { opacity: 0.75; width: 1.1em; }
+
+  // The right-hand menus don't shrink, so a long name (or email) is capped to keep the row on the page
+  .navbar-user-name { max-width: 12rem; }
 }
 
 // ── Book cover placeholder ─────────────────────────────────────────────────

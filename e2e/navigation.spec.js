@@ -21,6 +21,30 @@ test.describe("Navigation", () => {
     await expect(navbar.getByRole("link", { name: "Books", exact: true })).toBeVisible();
   });
 
+  test("a long display name doesn't push the navbar off the page", async ({ page }) => {
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.setViewportSize({ width: 1000, height: 800 });
+    await signIn(page, users.admin);
+    await page.goto("/account/edit");
+    await page.getByLabel("Display Name").fill("A".repeat(100));
+    await page.getByRole("button", { name: "Save Changes" }).click();
+    await expect(page.getByRole("alert")).toContainText("Profile updated");
+
+    try {
+      const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(pageWidth).toBeLessThanOrEqual(1000);
+      await expect(page.getByRole("navigation").first().getByRole("link", { name: "A".repeat(100) })).toBeInViewport({ ratio: 1 });
+      expect(errors).toEqual([]);
+    } finally {
+      // revert so the fixture user stays stable for other specs/runs
+      await page.goto("/account/edit");
+      await page.getByLabel("Display Name").fill("");
+      await page.getByRole("button", { name: "Save Changes" }).click();
+      await expect(page.getByRole("alert")).toContainText("Profile updated");
+    }
+  });
+
   test("the collapsed mobile menu lists every link without a More menu", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await signIn(page, users.admin);

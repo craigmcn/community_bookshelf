@@ -157,7 +157,7 @@
                     <%# main_app: polymorphic routes for the attachment would resolve against the engine on help pages %>
                     <%= image_tag main_app.rails_blob_path(current_user.avatar), style: "width: 24px; height: 24px; object-fit: cover; border-radius: 50%;", alt: "" %>
                   <% end %>
-                  <%= current_user.display_name %>
+                  <span class="navbar-user-name text-truncate" title="<%= current_user.display_name %>"><%= current_user.display_name %></span>
                 </a>
                 <ul class="dropdown-menu dropdown-menu-end">
                   <li>

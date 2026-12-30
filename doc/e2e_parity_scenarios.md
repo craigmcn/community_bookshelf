@@ -77,6 +77,7 @@ an issue in each).
 ## navigation
 
 - links that don't fit the navbar move into a More menu
+- a long display name doesn't push the navbar off the page
 - the collapsed mobile menu lists every link without a More menu
 
 ## notifications
