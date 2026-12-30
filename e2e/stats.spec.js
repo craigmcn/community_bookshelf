@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { signIn, users } from "./support/auth";
+import { clickNavLink } from "./support/navigation";
 
 // Charts are drawn by script, so a Content Security Policy change can stop them silently (#306)
 function trackCspErrors(page) {
@@ -25,7 +26,7 @@ test.describe("Stats", () => {
     const readingUrl = page.url();
 
     try {
-      await page.getByRole("link", { name: "My Stats" }).click();
+      await clickNavLink(page, "My Stats");
       await expect(page.getByRole("heading", { level: 1, name: "My Stats" })).toBeVisible();
       for (const title of ["Genre Breakdown", "Reading Pace"]) {
         const card = page.locator(".card", { has: page.getByRole("heading", { name: title }) });
@@ -35,7 +36,7 @@ test.describe("Stats", () => {
       // Back restores Turbo's snapshot, whose canvases are blank copies: marked here, they must be redrawn
       const charts = page.locator("[data-controller=chart] canvas");
       await charts.evaluateAll((canvases) => canvases.forEach((canvas) => (canvas.dataset.stale = "1")));
-      await page.getByRole("link", { name: "My Shelf" }).click();
+      await clickNavLink(page, "My Shelf");
       await expect(page.getByRole("heading", { name: "My Shelf" })).toBeVisible();
       await page.goBack();
       await expect(charts).toHaveCount(2);

@@ -210,6 +210,13 @@ Inherit from `Admin::BaseController` — it enforces `moderator_or_above?` and p
 ### Asset builds
 Changes to JS or CSS require `yarn build` / `yarn build:css` (or keep `bin/dev` running). Compiled output lands in `app/assets/builds/`.
 
+### Navbar overflow
+- On wide screens, the navbar's main links (`primary_links` in `layouts/application.html.erb`) that don't fit on one row move into a **More** dropdown, last first; Admin always stays out. Each link renders twice, as a nav item and as a hidden More item, and `nav_overflow_controller.js` only toggles `hidden`, so without JS (and in the stacked mobile menu, detected by the list's `flex-direction`) every link shows as before.
+- Overflow is measured as the list's `scrollWidth` against its `clientWidth`, which only works because the SCSS at `lg` gives `.navbar-collapse` `min-width: 0`, lets `.navbar-nav-overflow` shrink (`flex: 0 1 auto; min-width: 0`) and keeps its links on one line. The right-hand menus are `flex-shrink-0`. While overflowing, `navbar-nav-overflowing` makes the list grow with `space-between`, spreading the links over the leftover space instead of leaving a gap before the help icon.
+- The ResizeObserver watches the row, the list's siblings and the list's own items (a late-loading icon widens them without resizing anything else), but not the list itself, which resizes as links hide. It renders on the next animation frame, so the controller's own hiding doesn't loop inside the observer.
+- Because the right-hand menus can't shrink, the account toggle's name is capped (`.navbar-user-name`, 12rem, `text-truncate`, full name in `title`).
+- `clickNavLink` waits until the controller is connected (via `window.Stimulus`) before checking whether a link is visible.
+
 ### Discovery & search (catalog + "My Shelf")
 - `BooksController#index` / `ReadingsController#index` each support `q` (ILIKE title/author search; read through the `SearchQuery` concern's `search_query`, which treats an array/hash `q` as no search instead of raising, and views echo the cleaned `@query`, never raw `params[:q]`), `sort` (see each controller's `SORT_OPTIONS` constant), and pagination via `pagy` (`ApplicationController`/`Api::V1::BaseController` include `Pagy::Method`; views render nav directly on the pager object via `@pagy.series_nav(:bootstrap)`). The same goes for `sort`/`status`/`rating`/`tag`: links, `selected` checks and echoed text use the validated `@sort`/`@status`/`@rating`/`@tag_query`, because a raw hash param (`sort[k]=x`) is unpermitted and `*_path` raises turning it into a query string (#253).
 - `ReadingsController#index` additionally filters by `status`, `rating`, and `tag` (via the reading's book). Every paginated order (catalog, shelf, feed, notifications, audit log, and the `/api/v1` lists) ends with an `id` tiebreaker (in each catalog/shelf `SORT_OPTIONS` entry, running the same direction as the main key); `Notification.recent`/`AuditLog.recent` carry it in the scope, and nullable sort columns use `NULLS LAST`. Without the tiebreaker, tied rows can shift between Pagy's LIMIT/OFFSET pages. The shelf's empty state keys off `@filters_applied` (filters that actually narrowed the query), not raw param presence, since unknown `status`/`rating` values are ignored.
@@ -348,7 +355,8 @@ per-test fixtures — there's no transaction rollback between Playwright tests).
 that change fixture-owned state revert it before finishing (see the role-edit test in
 `e2e/admin.spec.js`) so re-running the suite against the same DB stays idempotent.
 
-Two gotchas when writing specs here:
+Three gotchas when writing specs here:
+- **Navbar links can be in More.** Which links fit depends on the viewport and the user's display name (at the default 1280px a member's "My Stats" is in More), so follow a navbar link with `clickNavLink(page, name)` from `e2e/support/navigation.js`, which opens More first when needed.
 - **Turbo Frame reloads.** Search/filter submits and "Clear" links on the books and My Shelf indexes reload the whole results frame, including the form. Wait for the URL or results to change before typing into the next control, or the reload wipes it.
 - **Prefetch race on edit forms.** Opening an edit form from a link can race Turbo's link prefetch, which morphs the form back to its original values. `waitForLoadState("networkidle")` before interacting.
 
