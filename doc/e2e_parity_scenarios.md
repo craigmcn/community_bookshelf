@@ -74,6 +74,11 @@ an issue in each).
 - member can upload a Goodreads CSV, skipping books already on their shelf
 - signing in after a signed-out Export CSV visit lands on a page instead of stalling
 
+## navigation
+
+- links that don't fit the navbar move into a More menu
+- the collapsed mobile menu lists every link without a More menu
+
 ## notifications
 
 - bell badge, dropdown preview, and inbox mark-as-read reflect a new follower

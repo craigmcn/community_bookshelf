@@ -16,5 +16,8 @@ application.register("chart", ChartController)
 import HandbookPanelController from "./handbook_panel_controller"
 application.register("handbook-panel", HandbookPanelController)
 
+import NavOverflowController from "./nav_overflow_controller"
+application.register("nav-overflow", NavOverflowController)
+
 import PaginationNavController from "./pagination_nav_controller"
 application.register("pagination-nav", PaginationNavController)
