@@ -37,7 +37,7 @@ gem "pundit"
 gem "faraday"
 
 # Pagination
-gem "pagy", "~> 43.8"
+gem "pagy", "~> 43.9"
 
 # Rate limiting for the JSON API
 gem "rack-attack"
