@@ -66,7 +66,29 @@ body {
   }
 
   .nav-link .fasl { opacity: 0.8; }
+
+  // Lets nav_overflow_controller measure overflow: the list shrinks to the row's free space and
+  // its links keep one line. Once some move into More, the rest spread out to close the leftover gap
+  @include media-breakpoint-up(lg) {
+    .navbar-collapse { min-width: 0; }
+
+    .navbar-nav-overflow {
+      flex: 0 1 auto;
+      min-width: 0;
+
+      .nav-link { white-space: nowrap; }
+
+      &.navbar-nav-overflowing {
+        flex-grow: 1;
+        justify-content: space-between;
+      }
+    }
+  }
+
   .dropdown-item .fasl { opacity: 0.75; width: 1.1em; }
+
+  // The right-hand menus don't shrink, so a long name (or email) is capped to keep the row on the page
+  .navbar-user-name { max-width: 12rem; }
 }
 
 // ── Book cover placeholder ─────────────────────────────────────────────────

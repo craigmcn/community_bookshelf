@@ -41,36 +41,37 @@
         </button>
 
         <div class="collapse navbar-collapse" id="navbarMain">
-          <ul class="navbar-nav me-auto">
-            <li class="nav-item">
-              <%= link_to "Books", main_app.books_path, class: "nav-link" %>
-            </li>
-            <li class="nav-item">
-              <%= link_to "Series", main_app.series_index_path, class: "nav-link" %>
-            </li>
-            <% if signed_in? %>
-              <li class="nav-item">
-                <%= link_to "Feed", main_app.feed_path, class: "nav-link" %>
-              </li>
-              <li class="nav-item">
-                <%= link_to "My Shelf", main_app.readings_path, class: "nav-link" %>
-              </li>
-              <li class="nav-item">
-                <%= link_to "My Lists", main_app.shelves_path, class: "nav-link" %>
-              </li>
-              <li class="nav-item">
-                <%= link_to "Buddy Reads", main_app.buddy_reads_path, class: "nav-link" %>
-              </li>
-              <li class="nav-item">
-                <%= link_to "Book Clubs", main_app.clubs_path, class: "nav-link" %>
-              </li>
-              <li class="nav-item">
-                <%= link_to "Reading Challenges", main_app.reading_challenges_path, class: "nav-link" %>
-              </li>
-              <li class="nav-item">
-                <%= link_to "My Stats", main_app.stats_path, class: "nav-link" %>
+          <%
+            primary_links = [["Books", main_app.books_path], ["Series", main_app.series_index_path]]
+            if signed_in?
+              primary_links += [
+                ["Feed", main_app.feed_path],
+                ["My Shelf", main_app.readings_path],
+                ["My Lists", main_app.shelves_path],
+                ["Buddy Reads", main_app.buddy_reads_path],
+                ["Book Clubs", main_app.clubs_path],
+                ["Reading Challenges", main_app.reading_challenges_path],
+                ["My Stats", main_app.stats_path]
+              ]
+            end
+          %>
+          <%# The links render twice, as nav items and as hidden "More" items, so nav_overflow_controller only toggles them %>
+          <ul class="navbar-nav navbar-nav-overflow me-auto" data-controller="nav-overflow">
+            <% primary_links.each do |label, path| %>
+              <li class="nav-item" data-nav-overflow-target="item">
+                <%= link_to label, path, class: "nav-link" %>
               </li>
             <% end %>
+            <li class="nav-item dropdown" data-nav-overflow-target="more" hidden>
+              <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">More</a>
+              <ul class="dropdown-menu">
+                <% primary_links.each do |label, path| %>
+                  <li data-nav-overflow-target="menuItem" hidden>
+                    <%= link_to label, path, class: "dropdown-item" %>
+                  </li>
+                <% end %>
+              </ul>
+            </li>
             <% if current_user&.moderator_or_above? %>
               <li class="nav-item dropdown">
                 <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
@@ -112,7 +113,7 @@
             <% end %>
           </ul>
 
-          <ul class="navbar-nav">
+          <ul class="navbar-nav flex-shrink-0">
             <%= help_link_for_current_page %>
             <% if signed_in? %>
               <% unread_notifications_count = current_user.notifications.unread.count %>
@@ -156,7 +157,7 @@
                     <%# main_app: polymorphic routes for the attachment would resolve against the engine on help pages %>
                     <%= image_tag main_app.rails_blob_path(current_user.avatar), style: "width: 24px; height: 24px; object-fit: cover; border-radius: 50%;", alt: "" %>
                   <% end %>
-                  <%= current_user.display_name %>
+                  <span class="navbar-user-name text-truncate" title="<%= current_user.display_name %>"><%= current_user.display_name %></span>
                 </a>
                 <ul class="dropdown-menu dropdown-menu-end">
                   <li>
